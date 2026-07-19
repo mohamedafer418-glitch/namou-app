@@ -345,6 +345,41 @@
   /* ---------- Skin strip ---------- */
   .skin-strip{ display:flex; gap:10px; margin-top:16px; overflow-x:auto; padding-bottom:2px; }
 
+  /* ---------- Fitness challenge ---------- */
+  .fitness-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(140px,1fr)); gap:12px; }
+  .fitness-item{
+    background:var(--surface-2); border:1px solid var(--line); border-radius:var(--radius-sm);
+    padding:14px; display:flex; align-items:center; gap:12px;
+  }
+  .fitness-item.done{ border-color:var(--primary); }
+  .fitness-icon{ font-size:24px; flex-shrink:0; }
+  .fitness-label{ font-size:13px; font-weight:700; }
+  .fitness-target{ font-size:12px; color:var(--text-muted); margin-top:2px; }
+  .fitness-check{
+    margin-inline-start:auto; width:24px; height:24px; border-radius:7px;
+    border:2px solid var(--primary); flex-shrink:0; display:flex; align-items:center; justify-content:center;
+  }
+  .fitness-check.checked{ background:var(--primary); }
+  .fitness-check svg{ width:14px; height:14px; opacity:0; }
+  .fitness-check.checked svg{ opacity:1; }
+  .fitness-note{ font-size:11.5px; color:var(--text-muted); margin-top:12px; line-height:1.7; }
+  .fitness-penalty{ color:var(--coral); }
+
+  /* ---------- Focus timer ---------- */
+  .focus-btn{
+    flex-shrink:0; padding:5px 9px; border-radius:8px; font-size:11px; font-weight:700;
+    background:var(--surface-2); border:1px solid var(--line); color:var(--text-muted);
+    display:flex; align-items:center; gap:4px;
+  }
+  .focus-btn.active{ color:var(--coral); border-color:var(--coral); }
+  .focus-timer-bar{
+    display:flex; align-items:center; gap:10px; margin-top:8px;
+    background:rgba(224,112,74,0.1); border:1px solid rgba(224,112,74,0.3);
+    border-radius:var(--radius-sm); padding:8px 12px;
+  }
+  .focus-timer-time{ font-size:15px; font-weight:800; color:var(--coral); }
+  .focus-timer-stop{ margin-inline-start:auto; font-size:11.5px; color:var(--text-muted); }
+
   /* ---------- Stats ---------- */
   .stats-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(120px,1fr)); gap:14px; }
   .stat-box{
@@ -544,6 +579,15 @@
     </div>
   </div>
 
+  <!-- FITNESS CHALLENGE -->
+  <div class="panel assistant-panel">
+    <div class="panel-head">
+      <h2 class="display">تحدي اللياقة اليومي 💪</h2>
+    </div>
+    <div class="fitness-grid" id="fitnessGrid"></div>
+    <div class="fitness-note" id="fitnessNote"></div>
+  </div>
+
   <!-- AI ASSISTANT -->
   <div class="panel assistant-panel">
     <div class="panel-head">
@@ -693,6 +737,22 @@
     <div class="field">
       <label>العمر (اختياري)</label>
       <input type="number" id="profAge" min="10" max="100" placeholder="مثال: 21">
+    </div>
+    <div class="field">
+      <label>الجنس (لتخصيص تحدي اللياقة اليومي)</label>
+      <select id="profGender">
+        <option value="">تفضّل عدم التحديد</option>
+        <option value="male">ذكر</option>
+        <option value="female">أنثى</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>المستوى البدني</label>
+      <select id="profFitness">
+        <option value="beginner">مبتدئ</option>
+        <option value="intermediate" selected>متوسط</option>
+        <option value="advanced">متقدم</option>
+      </select>
     </div>
     <div class="field">
       <label>قيود أو ملاحظات صحية (اختياري)</label>
@@ -848,6 +908,7 @@
   let assistMode = 'exercise';
   let selectedCat = 'work';
   let selectedCatRoutine = 'work';
+  let activeFocus = null; // { taskId, endTime, intervalId }
 
   // ---------- storage helpers ----------
   async function storeGet(key){
@@ -955,6 +1016,7 @@
     profile = (await storeGet('profile')) || {};
     selectedSkinId = (await storeGet('selectedSkin')) || 'classic';
     applySkin(selectedSkinId);
+    await initFitness();
 
     const savedTheme = (await storeGet('theme')) || 'dark';
     applyTheme(savedTheme);
@@ -1098,7 +1160,9 @@
       const cat = catById(t.cat);
       const row = document.createElement('div');
       row.className = 'task' + (t.done ? ' done':'');
+      row.style.flexWrap = 'wrap';
       row.style.setProperty('--cat-color', cat.color);
+      const timerActive = activeFocus && activeFocus.taskId === t.id;
       row.innerHTML = `
         <button class="check ${t.done?'checked':''}" data-id="${t.id}" aria-label="إتمام المهمة">
           <svg viewBox="0 0 24 24" fill="none" stroke="#0B0F0D" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5 9-11"/></svg>
@@ -1110,17 +1174,22 @@
             ${t.time ? `<span class="task-time mono">${t.time}</span>`:''}
           </div>
         </div>
+        <button class="focus-btn ${timerActive?'active':''}" data-id="${t.id}" aria-label="مؤقت تركيز">⏱️ ${timerActive?'':'تركيز'}</button>
         <button class="priority-star ${t.priority?'active':''}" data-id="${t.id}" aria-label="أولوية عالية">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 6.6L22 9l-5.5 4.7L18 21l-6-4-6 4 1.5-7.3L2 9l7.4-.4L12 2Z"/></svg>
         </button>
         <button class="task-del" data-id="${t.id}" aria-label="حذف المهمة">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg>
-        </button>`;
+        </button>
+        ${timerActive ? `<div class="focus-timer-bar" style="width:100%;"><span class="focus-timer-time mono" id="focusTimeDisplay">--:--</span><span>دقيقة تركيز على هذه المهمة</span><button class="focus-timer-stop" id="focusStopBtn">إيقاف ⏹️</button></div>` : ''}`;
       list.appendChild(row);
     });
     list.querySelectorAll('.check').forEach(b=>b.addEventListener('click', ()=>toggleTask(b.dataset.id)));
     list.querySelectorAll('.priority-star').forEach(b=>b.addEventListener('click', ()=>togglePriority(b.dataset.id)));
     list.querySelectorAll('.task-del').forEach(b=>b.addEventListener('click', ()=>deleteTask(b.dataset.id)));
+    list.querySelectorAll('.focus-btn').forEach(b=>b.addEventListener('click', ()=>toggleFocusTimer(b.dataset.id)));
+    const stopBtn = $('#focusStopBtn');
+    if(stopBtn) stopBtn.addEventListener('click', stopFocusTimer);
   }
   function escapeHtml(s){
     const d = document.createElement('div'); d.textContent = s; return d.innerHTML;
@@ -1227,6 +1296,102 @@
     bubble.classList.add('show');
     clearTimeout(diaryTimer);
     diaryTimer = setTimeout(()=>bubble.classList.remove('show'), 5000);
+  }
+
+  // ---------- fitness challenge ----------
+  const FITNESS_ITEMS = [
+    { key:'walkDone', icon:'🚶', label:'المشي', unit:'كم' },
+    { key:'pushupsDone', icon:'💪', label:'تمارين الضغط', unit:'عدة' },
+    { key:'squatsDone', icon:'🦵', label:'القرفصاء', unit:'عدة' },
+  ];
+  function baseFitnessTargets(){
+    const gender = profile.gender;
+    const level = profile.fitness || 'intermediate';
+    const age = parseInt(profile.age) || 25;
+    let base;
+    if(gender === 'male') base = { walk:3, pushups:15, squats:20 };
+    else if(gender === 'female') base = { walk:2.5, pushups:8, squats:15 };
+    else base = { walk:2.5, pushups:10, squats:15 };
+    const levelMult = { beginner:0.6, intermediate:1, advanced:1.5 }[level] || 1;
+    let ageMult = 1;
+    if(age >= 50) ageMult = 0.7; else if(age <= 16) ageMult = 0.8;
+    return {
+      walk: Math.round(base.walk*levelMult*ageMult*10)/10,
+      pushups: Math.max(3, Math.round(base.pushups*levelMult*ageMult)),
+      squats: Math.max(5, Math.round(base.squats*levelMult*ageMult)),
+    };
+  }
+  function todaysFitnessTargets(){
+    const base = baseFitnessTargets();
+    const mult = (window._fitnessState && window._fitnessState.multiplier) || 1;
+    return {
+      walk: Math.round(base.walk*mult*10)/10,
+      pushups: Math.round(base.pushups*mult),
+      squats: Math.round(base.squats*mult),
+    };
+  }
+  async function initFitness(){
+    const key = todayKey();
+    let todayRec = await storeGet(`fitness:${key}`);
+    if(!todayRec){
+      const yDate = new Date(today); yDate.setDate(yDate.getDate()-1);
+      const yRec = await storeGet(`fitness:${todayKey(yDate)}`);
+      let mult = 1;
+      if(yRec){
+        const allDone = yRec.walkDone && yRec.pushupsDone && yRec.squatsDone;
+        if(!allDone){
+          mult = Math.min(4, (yRec.multiplier||1) * 2);
+          window._streak.points = Math.max(0, window._streak.points - 15);
+          await storeSet('streak', window._streak);
+          renderPoints();
+          toast('لم تكمل تحدي اللياقة أمس — خُصمت 15 نقطة، والتحدي اليوم مضاعف 💪');
+        }
+      }
+      todayRec = { walkDone:false, pushupsDone:false, squatsDone:false, multiplier:mult, bonusAwarded:false };
+      await storeSet(`fitness:${key}`, todayRec);
+    }
+    window._fitnessState = todayRec;
+    renderFitness();
+  }
+  function renderFitness(){
+    const grid = $('#fitnessGrid');
+    if(!grid || !window._fitnessState) return;
+    const targets = todaysFitnessTargets();
+    const targetMap = { walkDone:`${targets.walk} كم`, pushupsDone:`${targets.pushups} عدة`, squatsDone:`${targets.squats} عدة` };
+    grid.innerHTML = FITNESS_ITEMS.map(item=>{
+      const done = !!window._fitnessState[item.key];
+      return `<div class="fitness-item ${done?'done':''}">
+        <span class="fitness-icon">${item.icon}</span>
+        <div>
+          <div class="fitness-label">${item.label}</div>
+          <div class="fitness-target">الهدف: ${targetMap[item.key]}</div>
+        </div>
+        <button class="fitness-check ${done?'checked':''}" data-key="${item.key}" aria-label="${item.label}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#0B0F0D" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5 9-11"/></svg>
+        </button>
+      </div>`;
+    }).join('');
+    grid.querySelectorAll('.fitness-check').forEach(b=>b.addEventListener('click', ()=>toggleFitnessItem(b.dataset.key)));
+    const mult = window._fitnessState.multiplier || 1;
+    $('#fitnessNote').innerHTML = mult > 1
+      ? `<span class="fitness-penalty">الأهداف مضاعفة ×${mult} لعدم إكمال تحدي أمس.</span> أكمل الثلاثة اليوم لإعادة الأهداف لطبيعتها.`
+      : 'أكمل الثلاثة عناصر لتكسب 20 نقطة إضافية. عدم إكمالها يخصم نقاطًا ويُضاعف هدف الغد.';
+  }
+  async function toggleFitnessItem(key){
+    window._fitnessState[key] = !window._fitnessState[key];
+    const allDone = FITNESS_ITEMS.every(i=>window._fitnessState[i.key]);
+    if(allDone && !window._fitnessState.bonusAwarded){
+      window._fitnessState.bonusAwarded = true;
+      window._streak.points += 20;
+      await storeSet('streak', window._streak);
+      renderPoints();
+      renderSkinStrip();
+      playChime('milestone');
+      fireConfetti();
+      toast('أحسنت! أكملت تحدي اللياقة اليوم — +20 نقطة 💪');
+    }
+    await storeSet(`fitness:${todayKey()}`, window._fitnessState);
+    renderFitness();
   }
 
   // ---------- streak ----------
@@ -1508,6 +1673,39 @@
   function clearReminder(task){
     if(task && task._timerId){ clearTimeout(task._timerId); task._timerId = null; }
   }
+
+  // ---------- focus timer ----------
+  const FOCUS_MINUTES = 25;
+  function toggleFocusTimer(taskId){
+    if(activeFocus && activeFocus.taskId === taskId){ stopFocusTimer(); return; }
+    if(activeFocus) stopFocusTimer();
+    const endTime = Date.now() + FOCUS_MINUTES*60*1000;
+    activeFocus = { taskId, endTime, intervalId: null };
+    renderTasks();
+    activeFocus.intervalId = setInterval(tickFocusTimer, 1000);
+    tickFocusTimer();
+  }
+  function tickFocusTimer(){
+    if(!activeFocus) return;
+    const remaining = Math.max(0, activeFocus.endTime - Date.now());
+    const mins = Math.floor(remaining/60000);
+    const secs = Math.floor((remaining%60000)/1000);
+    const display = $('#focusTimeDisplay');
+    if(display) display.textContent = `${pad(mins)}:${pad(secs)}`;
+    if(remaining <= 0){
+      const t = tasks.find(x=>x.id===activeFocus.taskId);
+      stopFocusTimer();
+      playChime('milestone');
+      hapticTap();
+      toast(t ? `انتهى وقت التركيز على "${t.text}" — هل أتممتها؟ ✅` : 'انتهى وقت التركيز ⏱️');
+    }
+  }
+  function stopFocusTimer(){
+    if(activeFocus && activeFocus.intervalId) clearInterval(activeFocus.intervalId);
+    activeFocus = null;
+    renderTasks();
+  }
+
   let refreshNotifBtn = ()=>{};
   async function requestNotifPermission(){
     if(!('Notification' in window)){ toast('المتصفح لا يدعم التنبيهات'); return false; }
@@ -1552,6 +1750,8 @@
   function openProfile(){
     $('#profGoal').value = profile.goal || '';
     $('#profAge').value = profile.age || '';
+    $('#profGender').value = profile.gender || '';
+    $('#profFitness').value = profile.fitness || 'intermediate';
     $('#profHealth').value = profile.health || '';
     $('#profDiet').value = profile.diet || '';
     $('#apiKeyField').style.display = 'block';
@@ -1566,6 +1766,8 @@
     profile = {
       goal: $('#profGoal').value,
       age: $('#profAge').value,
+      gender: $('#profGender').value,
+      fitness: $('#profFitness').value,
       health: $('#profHealth').value.trim(),
       diet: $('#profDiet').value.trim(),
       provider: $('#profProvider').value,
@@ -1578,6 +1780,7 @@
       : 'هذه الميزة تحتاج مفتاح API خاص بك — أضفه أعلاه (Gemini مجاني، أو Anthropic).';
     closeModal('#profileOverlay');
     toast('تم حفظ ملفك الشخصي');
+    renderFitness();
   }
 
   // ---------- AI assistant ----------
