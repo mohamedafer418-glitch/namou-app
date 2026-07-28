@@ -109,9 +109,30 @@
 
   /* ---------- Layout ---------- */
   main{
-    max-width:1040px; margin:0 auto; padding:28px 20px 0;
+    max-width:1040px; margin:0 auto; padding:28px 20px calc(84px + env(safe-area-inset-bottom, 0px));
     display:flex; flex-direction:column; gap:24px;
   }
+
+  /* ---------- Tabs ---------- */
+  .tab-panel{ display:none; flex-direction:column; gap:24px; }
+  .tab-panel.active{ display:flex; }
+
+  /* ---------- Bottom navigation ---------- */
+  .bottom-nav{
+    position:fixed; bottom:0; left:0; right:0; z-index:50;
+    display:flex; justify-content:space-around;
+    background:rgba(11,15,13,0.92); backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);
+    padding:8px 4px calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+  .nav-btn{
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+    flex:1; padding:4px 2px; color:var(--text-muted); font-size:10.5px;
+    font-family:'Tajawal', sans-serif; font-weight:600;
+  }
+  .nav-btn svg{ width:21px; height:21px; }
+  .nav-btn.active{ color:var(--primary); }
+  :root[data-theme="light"] .bottom-nav{ background:rgba(244,246,241,0.92); }
 
   /* ---------- Hero / Plant ---------- */
   .hero{
@@ -576,6 +597,34 @@
   .plant-wrap.shadow-active .plant-svg{ display:none; }
   .shadow-glow{ opacity:0; transition:opacity 1s ease; }
   .shadow-glow.show{ opacity:1; }
+  #shadowAura.show{ animation:auraBreathe 3.2s ease-in-out infinite; }
+  @keyframes auraBreathe{
+    0%, 100%{ opacity:0.55; transform:scale(1); }
+    50%{ opacity:0.85; transform:scale(1.045); }
+  }
+  #shadowBody{ transition:opacity 1s ease, filter 1.1s ease; }
+  .shadow-wrap.tier-1 #shadowBody{ filter:drop-shadow(0 0 4px rgba(0,0,0,0.3)); }
+  .shadow-wrap.tier-2 #shadowBody{ filter:drop-shadow(0 0 7px var(--rank-color,#8B6FC7)); }
+  .shadow-wrap.tier-3 #shadowBody{ filter:drop-shadow(0 0 10px var(--rank-color,#D24B3B)); }
+  .shadow-wrap.tier-4 #shadowBody{ filter:drop-shadow(0 0 16px var(--rank-color,#E8B04B)); }
+  #shadowEyes.awaken{ animation:eyeIgnite 1.4s ease-out; }
+  @keyframes eyeIgnite{
+    0%{ opacity:0; transform:scale(0.4); }
+    15%{ opacity:1; transform:scale(1.5); }
+    30%{ opacity:0.15; transform:scale(0.7); }
+    45%{ opacity:1; transform:scale(1.25); }
+    60%{ opacity:0.3; transform:scale(0.85); }
+    100%{ opacity:1; transform:scale(1); }
+  }
+  .surge-ring{
+    position:absolute; inset:0; border-radius:50%; pointer-events:none;
+    border:2px solid var(--rank-color, #A78BC9); opacity:0;
+  }
+  .surge-ring.fire{ animation:surgeExpand 0.9s ease-out; }
+  @keyframes surgeExpand{
+    0%{ opacity:0.9; transform:scale(0.3); }
+    100%{ opacity:0; transform:scale(2.4); }
+  }
   .shop-btn{
     display:flex; align-items:center; justify-content:center; gap:6px;
     background:rgba(167,139,201,0.16); color:var(--violet);
@@ -666,6 +715,8 @@
 
 <main>
 
+<div class="tab-panel active" data-tab="today">
+
   <!-- HERO -->
   <section class="hero">
     <div class="plant-wrap" id="plantWrap">
@@ -724,6 +775,7 @@
         </g>
       </svg>
       <div class="shadow-wrap" id="shadowWrap">
+        <div class="surge-ring" id="surgeRing"></div>
         <svg viewBox="0 0 200 170" style="overflow:visible">
           <defs>
             <linearGradient id="sg_bodyG" x1="0.5" y1="0" x2="0.5" y2="1">
@@ -875,6 +927,10 @@
     </div>
   </div>
 
+</div><!-- /tab:today -->
+
+<div class="tab-panel" data-tab="challenges">
+
   <!-- FITNESS CHALLENGE -->
   <div class="panel assistant-panel">
     <div class="panel-head">
@@ -894,6 +950,10 @@
     <button class="add-btn" id="checkVocabBtn" style="margin-top:12px;">تحقق من إجاباتي</button>
     <div class="fitness-note" id="vocabNote" style="margin-top:10px;"></div>
   </div>
+
+</div><!-- /tab:challenges -->
+
+<div class="tab-panel" data-tab="ai">
 
   <!-- AI ASSISTANT -->
   <div class="panel assistant-panel">
@@ -950,6 +1010,10 @@
     </div>
   </div>
 
+</div><!-- /tab:ai -->
+
+<div class="tab-panel" data-tab="growth">
+
   <!-- STATS -->
   <div class="panel assistant-panel">
     <div class="panel-head">
@@ -984,6 +1048,10 @@
     <div class="archive-grid" id="eliteCollectionGrid"></div>
   </div>
 
+</div><!-- /tab:growth -->
+
+<div class="tab-panel" data-tab="more">
+
   <!-- VOICE NOTES -->
   <div class="panel assistant-panel">
     <div class="panel-head">
@@ -1005,7 +1073,32 @@
     <div id="aiLogList"></div>
   </div>
 
+</div><!-- /tab:more -->
+
 </main>
+
+<nav class="bottom-nav" id="bottomNav">
+  <button class="nav-btn active" data-tab="today">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>
+    <span>اليوم</span>
+  </button>
+  <button class="nav-btn" data-tab="challenges">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>
+    <span>التحديات</span>
+  </button>
+  <button class="nav-btn" data-tab="ai">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a5 5 0 0 0-5 5c0 2 1 3 1 5h8c0-2 1-3 1-5a5 5 0 0 0-5-5Z"/><path d="M9 18h6M10 21h4"/></svg>
+    <span>الذكاء</span>
+  </button>
+  <button class="nav-btn" data-tab="growth">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+    <span>نموي</span>
+  </button>
+  <button class="nav-btn" data-tab="more">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+    <span>المزيد</span>
+  </button>
+</nav>
 
 <!-- Task Modal -->
 <div class="overlay" id="taskOverlay">
@@ -1580,6 +1673,10 @@
 
     const savedTheme = (await storeGet('theme')) || 'dark';
     applyTheme(savedTheme);
+
+    const savedTab = (await storeGet('activeMainTab')) || 'today';
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active', p.dataset.tab===savedTab));
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===savedTab));
 
     $('#assistHint').textContent = hasStandaloneKey()
       ? `يستخدم مفتاح ${profile.provider==='gemini' ? 'Gemini' : 'Anthropic'} الخاص بك المحفوظ في ملفك الشخصي.`
@@ -2232,6 +2329,19 @@
     await storeSet('theme', next);
   }
 
+  // ---------- main tab navigation ----------
+  async function switchMainTab(tabName){
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active', p.dataset.tab===tabName));
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===tabName));
+    window.scrollTo(0,0);
+    await storeSet('activeMainTab', tabName);
+  }
+  function initTabNav(){
+    document.querySelectorAll('.nav-btn').forEach(b=>{
+      b.addEventListener('click', ()=>switchMainTab(b.dataset.tab));
+    });
+  }
+
   // ---------- export / import ----------
   async function exportData(){
     try{
@@ -2445,14 +2555,44 @@
     show('rankCrest', tier >= 3);
     show('rankCrown', tier >= 4);
     show('rankWings', tier >= 4);
+    const wrap = $('#shadowWrap');
+    if(wrap){
+      wrap.classList.remove('tier-1','tier-2','tier-3','tier-4');
+      wrap.classList.add('tier-'+tier);
+    }
+  }
+  let shadowAwakened = false;
+  let lastSurgeStep = 0;
+  function fireSurgeRing(){
+    const ring = $('#surgeRing');
+    if(!ring) return;
+    ring.classList.remove('fire');
+    void ring.offsetWidth; // restart animation
+    ring.classList.add('fire');
   }
   function updateShadowGrowth(pct){
     const body = $('#shadowBody');
     if(body) body.style.opacity = (0.35 + Math.min(pct,100)/100*0.65).toFixed(2);
     const eyes = $('#shadowEyes');
-    if(eyes) eyes.classList.toggle('show', pct >= 15);
+    if(eyes){
+      const wasShown = eyes.classList.contains('show');
+      const nowShown = pct >= 15;
+      eyes.classList.toggle('show', nowShown);
+      if(nowShown && !shadowAwakened && activeTheme === 'shadow'){
+        shadowAwakened = true;
+        eyes.classList.add('awaken');
+        setTimeout(()=>eyes.classList.remove('awaken'), 1500);
+      }
+    }
     const aura = $('#shadowAura');
     if(aura) aura.classList.toggle('show', pct >= 55);
+    if(activeTheme === 'shadow'){
+      const step = Math.floor(pct/25);
+      if(step > lastSurgeStep && pct > 0){
+        lastSurgeStep = step;
+        fireSurgeRing();
+      }
+    }
   }
   function renderShop(){
     const content = $('#shopContent');
@@ -3265,8 +3405,10 @@
   async function handleReminderRequest(q){
     $('#assistLoading').classList.add('show');
     $('#assistError').classList.remove('show');
-    $('#assistResponse').classList.remove('show');
     $('#assistSend').disabled = true;
+    assistHistory.push({ role:'user', content:q });
+    renderThread();
+    $('#assistInput').value = '';
     try{
       const now = new Date();
       const todayIso = todayKey(now);
@@ -3298,13 +3440,15 @@
       const dLabel = `${ARABIC_WEEKDAYS[targetDate.getDay()]}، ${targetDate.getDate()} ${ARABIC_MONTHS[targetDate.getMonth()]}`;
       const confirmMsg = `تم الجدولة ✅\n"${parsed.task}"\nفي: ${dLabel}${time ? ' الساعة '+time : ''}`;
       lastAssistText = confirmMsg;
-      $('#assistResponseText').innerHTML = formatResponse(confirmMsg);
-      $('#assistResponse').classList.add('show');
+      assistHistory.push({ role:'assistant', content:confirmMsg });
+      renderThread();
       $('#assistActions').style.display = 'none';
       await logAiInteraction('reminder', q, confirmMsg);
       playChime('task');
       toast(isToday ? 'أُضيفت لمهام اليوم' : 'أُضيفت للرزنامة 📅');
     }catch(e){
+      assistHistory.pop();
+      renderThread();
       $('#assistError').textContent = e.message && !e.message.includes('fetch')
         ? `تعذّر جدولة التذكير: ${e.message} — جرّب صياغة أوضح (مثال: "ذكّرني الخميس القادم الساعة 5 مساءً بـ...")`
         : resolveErrorMessage(e, 'تعذّر الاتصال بالمزوّد.');
@@ -3408,6 +3552,7 @@ ${undoneList}
   }
 
   function bindEvents(){
+    initTabNav();
     $('#openTaskModal').addEventListener('click', ()=>openModal('#taskOverlay'));
     $('#cancelTask').addEventListener('click', ()=>{ closeModal('#taskOverlay'); removeTaskAttachedImage(); });
     $('#saveTask').addEventListener('click', addTask);
