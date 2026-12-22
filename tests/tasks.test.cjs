@@ -25,7 +25,7 @@ function createApp(initial = []) {
   element('#taskFilter').value = 'all';
   const saved = [];
   const context = vm.createContext({
-    initial, $, document: { createElement: () => element(Symbol()) },
+    initial, $, window: {}, document: { createElement: () => element(Symbol()) },
     catById: () => ({ color: 'green', label: 'عمل' }),
     escapeHtml: s => s, todayKey: () => 'today',
     storeSet: async (key, value) => saved.push([key, JSON.parse(JSON.stringify(value))]),
@@ -41,7 +41,7 @@ function createApp(initial = []) {
     ${section('  function openTaskEditor(', '  // ---------- progress + plant ----------')}
     globalThis.api = { renderTasks, openTaskEditor, addTask, removeTaskAttachedImage, getTasks: () => tasks };
   `, context);
-  return { ...context.api, $, saved };
+  return { ...context.api, $, saved, bridge: context.window };
 }
 
 test('search and status filters combine', () => {
@@ -79,4 +79,13 @@ test('removing an attachment while editing and creating a new task', async () =>
   app.$('#taskInput').value = 'مهمة أخرى';
   await app.addTask();
   assert.equal(app.getTasks().length, 2);
+});
+
+test('study tasks are stored with their category and optional reminder', async () => {
+  const app = createApp();
+  await app.bridge.namouAddStudyTask('مراجعة الفصل', '16:30', true);
+  assert.equal(app.getTasks()[0].cat, 'study');
+  assert.equal(app.getTasks()[0].time, '16:30');
+  assert.equal(app.getTasks()[0].reminder, true);
+  assert.equal(app.saved.length, 1);
 });

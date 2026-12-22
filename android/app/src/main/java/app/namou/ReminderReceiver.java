@@ -13,6 +13,10 @@ public class ReminderReceiver extends BroadcastReceiver {
         } else if ("focus".equals(channel)) {
             Reminders.endFocus(context);
             Reminders.rebuild(context);
+        } else if (Reminders.STUDY.equals(channel)) {
+            if (StudyStore.finishIfDue(context))
+                Reminders.notifyUser(context, "study-end", Reminders.STUDY, "اكتملت جلسة الدراسة", "أضيفت نجومك إلى رصيدك.");
+            Reminders.rebuild(context);
         } else if (channel != null) {
             Reminders.notifyUser(context, intent.getStringExtra("id"), channel,
                 intent.getStringExtra("title"), intent.getStringExtra("body"));
