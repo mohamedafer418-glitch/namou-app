@@ -17,17 +17,16 @@ import java.util.Locale;
 import java.util.Set;
 
 final class StudyPage {
-    private static final int GREEN = 0xff34764a, INK = 0xff193326, MUTED = 0xff52675a;
-    private static final int WHITE = Color.WHITE, PALE = 0xffe0efdf, GOLD = 0xff805700;
+    private int GREEN, INK, MUTED, WHITE, PALE, GOLD;
     private final MainActivity a;
     private LinearLayout box;
     private TextView clock;
     private int section;
     private String subject = "", taskDraft = "", taskTime = "";
     private boolean taskReminder;
-    private final String[] badgeIds = {"leaf", "book", "sun"};
-    private final String[] badgeNames = {"🌱 الورقة", "📚 الكتب", "☀️ الشروق"};
-    private final int[] costs = {10, 20, 35};
+    private final String[] badgeIds = {"leaf", "book", "sun", "moon", "flower", "spark", "rain", "tree", "star", "mountain", "gem", "dawn"};
+    private final String[] badgeNames = {"🌱 الورقة", "📚 الكتب", "☀️ الشروق", "🌙 القمر", "🌸 الزهرة", "✨ اللمعان", "🌦️ المطر", "🌳 الشجرة", "⭐ النجمة", "⛰️ الجبل", "💎 البلورة", "🌅 الفجر"};
+    private final int[] costs = {10, 20, 35, 45, 55, 65, 75, 90, 110, 130, 160, 200};
 
     StudyPage(MainActivity activity) { a = activity; }
     private int dp(int n) { return a.dp(n); }
@@ -56,7 +55,7 @@ final class StudyPage {
     private Button button(LinearLayout parent, String text, Runnable action) {
         Button b = new Button(a);
         b.setText(text); b.setAllCaps(false); b.setTextSize(14);
-        b.setTextColor(INK); b.setOnClickListener(v -> action.run());
+        b.setTextColor(INK); b.setBackground(shape(PALE, 12)); b.setMinHeight(dp(46)); b.setOnClickListener(v -> action.run());
         parent.addView(b, new LinearLayout.LayoutParams(-1, -2)); return b;
     }
     private LinearLayout row(LinearLayout parent) {
@@ -65,14 +64,14 @@ final class StudyPage {
     }
     private void chip(LinearLayout row, String text, boolean active, Runnable action) {
         TextView v = new TextView(a);
-        v.setText(text); v.setTextSize(14); v.setGravity(Gravity.CENTER); v.setTextColor(active ? WHITE : INK);
+        v.setText(text); v.setTextSize(14); v.setGravity(Gravity.CENTER); v.setTextColor(active ? a.colors().bg : INK);
         v.setBackground(shape(active ? GREEN : PALE, 12)); v.setPadding(dp(3), dp(9), dp(3), dp(9));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1); lp.setMargins(dp(2), 0, dp(2), 0);
         row.addView(v, lp); v.setOnClickListener(w -> action.run());
     }
     private EditText input(LinearLayout parent, String hint, String value, int max, java.util.function.Consumer<String> update) {
         EditText e = new EditText(a);
-        e.setSingleLine(true); e.setTextSize(16); e.setHint(hint); e.setText(value);
+        e.setTextColor(INK); e.setHintTextColor(MUTED); e.setSingleLine(true); e.setTextSize(16); e.setHint(hint); e.setText(value);
         e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(max)});
         parent.addView(e, new LinearLayout.LayoutParams(-1, -2));
         e.addTextChangedListener(new TextWatcher() {
@@ -107,6 +106,9 @@ final class StudyPage {
         }
     }
     void render() {
+        ThemePalette c = a.colors();
+        GREEN = c.accent; INK = c.text; MUTED = c.muted;
+        WHITE = c.surface; PALE = c.surface2; GOLD = c.gold;
         StudyStore.finishIfDue(a);
         clock = null;
         LocalDate today = LocalDate.now();
@@ -219,16 +221,35 @@ final class StudyPage {
     private void rewards() {
         LinearLayout c = card("متجر الجوائز");
         label(c, "اكسب نجمة لكل مهمة دراسية مكتملة، ونجمة لكل 5 دقائق من جلسة مكتملة.", 15, MUTED);
+        int columns = a.getResources().getConfiguration().screenWidthDp >= 600 ? 3 : 2;
+        LinearLayout line = null;
         for (int i = 0; i < badgeIds.length; i++) {
+            if (i % columns == 0) line = row(c);
             String id = badgeIds[i]; int cost = costs[i];
-            label(c, badgeNames[i] + "  ·  ⭐ " + cost, 18, GOLD);
+            LinearLayout tile = vertical();
+            tile.setBackground(shape(PALE, 14));
+            tile.setPadding(dp(8), dp(8), dp(8), dp(8));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+            lp.setMargins(dp(3), dp(5), dp(3), dp(5));
+            line.addView(tile, lp);
+            label(tile, badgeNames[i], 16, INK);
+            label(tile, "⭐ " + cost, 14, GOLD);
             boolean owned = StudyStore.prefs(a).getBoolean("badge:" + id, false);
             boolean equipped = id.equals(StudyStore.prefs(a).getString("equippedBadge", ""));
-            button(c, equipped ? "الشارة المختارة" : owned ? "اختيار الشارة" : "شراء الشارة", () -> {
+            Button buy = button(tile, equipped ? "مختارة" : owned ? "اختيار" : "شراء", () -> {
                 if (owned) StudyStore.prefs(a).edit().putString("equippedBadge", id).apply();
                 else if (!StudyStore.buy(a, id, cost)) { toast("رصيد النجوم غير كافٍ"); return; }
                 refresh();
             });
+            buy.setEnabled(!equipped);
+            if (i == badgeIds.length - 1) {
+                for (int j = i % columns + 1; j < columns; j++) {
+                    View spacer = new View(a);
+                    LinearLayout.LayoutParams empty = new LinearLayout.LayoutParams(0, 1, 1);
+                    empty.setMargins(dp(3), 0, dp(3), 0);
+                    line.addView(spacer, empty);
+                }
+            }
         }
     }
 }
