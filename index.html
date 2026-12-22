@@ -756,6 +756,18 @@
   .android-app .theme-row{grid-column:1 / -1}
   .android-app .theme-switch .shop-btn{overflow-wrap:anywhere;min-height:44px}
 }
+
+:root[data-theme="light"]{
+  color-scheme:light;--primary:#34764a;--gold:#805700;--cool:#286c75;--coral:#a7442a;--violet:#714e9d;
+}
+:root[data-theme="light"] header{background:var(--surface);backdrop-filter:none}
+:root[data-theme="light"] .btn-primary,:root[data-theme="light"] .assist-send{color:#fff}
+:root[data-theme="light"] .cat-chip.active,:root[data-theme="light"] .assist-tab.active{color:#101810}
+:root[data-theme="light"] input,:root[data-theme="light"] select,:root[data-theme="light"] textarea{
+  color:var(--text);background-color:var(--surface-2);border-color:var(--line)
+}
+.android-app #bottomNav{display:none!important}
+:root[data-theme="light"] .assist-tab.active{color:#fff}
 </style>
 </head>
 <body>
@@ -1679,7 +1691,7 @@
     try{ await window.storage.set(key, JSON.stringify(val), false); }catch(e){ console.error(e); }
     if(window.NamouAndroid && key.startsWith('tasks:') && Array.isArray(val)){
       window.NamouAndroid.syncTasks(key.slice(6), JSON.stringify(val.map(t=>({
-        id:t.id, text:t.text, time:t.time, cat:t.cat, reminder:!!t.reminder, done:!!t.done
+        id:t.id, text:t.text, time:t.time, cat:t.cat, reminder:!!t.reminder, done:!!t.done, priority:!!t.priority
       }))));
     }
   }
@@ -1809,7 +1821,7 @@
     const savedTheme = (await storeGet('theme')) || 'dark';
     applyTheme(savedTheme);
 
-    const savedTab = (await storeGet('activeMainTab')) || 'today';
+    const savedTab = window.NamouAndroid ? 'today' : ((await storeGet('activeMainTab')) || 'today');
     document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active', p.dataset.tab===savedTab));
     document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===savedTab));
 
@@ -3795,9 +3807,19 @@ ${undoneList}
 
 
   let openModalCount = 0;
+  const modalStack = [];
+  window.namouCloseModal = () => {
+    const sel = modalStack[modalStack.length - 1];
+    if(sel) closeModal(sel);
+  };
+  window.namouCloseAllModals = () => {
+    while(modalStack.length) closeModal(modalStack[modalStack.length - 1]);
+  };
   function openModal(sel){
     $(sel).classList.add('open');
     openModalCount++;
+    modalStack.push(sel);
+    if(window.NamouAndroid && window.NamouAndroid.setModalOpen) window.NamouAndroid.setModalOpen(true);
     if(openModalCount === 1){
       const scrollY = window.scrollY || window.pageYOffset || 0;
       document.body.dataset.scrollY = scrollY;
@@ -3811,7 +3833,10 @@ ${undoneList}
   function closeModal(sel){
     $(sel).classList.remove('open');
     openModalCount = Math.max(0, openModalCount-1);
+    const index = modalStack.lastIndexOf(sel);
+    if(index >= 0) modalStack.splice(index,1);
     if(openModalCount === 0){
+      if(window.NamouAndroid && window.NamouAndroid.setModalOpen) window.NamouAndroid.setModalOpen(false);
       const scrollY = parseInt(document.body.dataset.scrollY || '0', 10);
       document.body.style.position = '';
       document.body.style.top = '';

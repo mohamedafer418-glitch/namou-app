@@ -90,14 +90,15 @@ final class Reminders {
                 }
             }
             if (p.getBoolean("prayerEnabled", false)) {
-                String city = String.valueOf(PrayerService.city(c));
-                LocalDate today = LocalDate.now(ALGERIA);
+                String city = PrayerPlace.key(c);
+                java.time.ZoneId prayerZone = PrayerPlace.zone(c);
+                LocalDate today = LocalDate.now(prayerZone);
                 for (int d = 0; d < 8; d++) {
                     LocalDate date = today.plusDays(d);
                     String raw = p.getString("prayer:" + city + ":" + date, "{}");
                     JSONObject times = new JSONObject(raw);
                     for (int i = 0; i < PRAYER_KEYS.length; i++) {
-                        long time = at(date, times.optString(PRAYER_KEYS[i]), ALGERIA);
+                        long time = at(date, times.optString(PRAYER_KEYS[i]), prayerZone);
                         if (time <= now) continue;
                         String id = "prayer:" + date + ":" + i;
                         schedule(c, id, time, PRAYER, "حان وقت صلاة " + PRAYER_NAMES[i], "أذان " + PRAYER_NAMES[i]);
@@ -107,7 +108,7 @@ final class Reminders {
                         String[] keys = {"Fajr", "Maghrib"};
                         String[] names = {"أذكار الصباح", "أذكار المساء"};
                         for (int i = 0; i < 2; i++) {
-                            long time = at(date, times.optString(keys[i]), ALGERIA);
+                            long time = at(date, times.optString(keys[i]), prayerZone);
                             if (time == 0) continue;
                             time += (i == 0 ? 20 : 15) * 60000L;
                             if (time <= now) continue;
@@ -119,7 +120,7 @@ final class Reminders {
                 }
             }
             String daily = "daily-refresh";
-            long midnight = LocalDate.now(ALGERIA).plusDays(1).atStartOfDay(ALGERIA).toInstant().toEpochMilli() + 300000;
+            long midnight = LocalDate.now(PrayerPlace.zone(c)).plusDays(1).atStartOfDay(PrayerPlace.zone(c)).toInstant().toEpochMilli() + 300000;
             schedule(c, daily, midnight, "maintenance", "", "");
             ids.put(daily);
             String focus = "focus-end";
