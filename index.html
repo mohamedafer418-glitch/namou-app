@@ -225,6 +225,12 @@
   .task-edit{ color:var(--text-muted); padding:4px; font-size:13px; }
   .task-edit:hover{ color:var(--primary); }
   .task-tools-count{ width:100%; color:var(--text-muted); font-size:12px; }
+  .task-planner{ margin-bottom:16px; color:var(--text-muted); font-size:14px; }
+  .task-planner summary{ cursor:pointer; color:var(--primary); margin-bottom:8px; }
+  .task-planner input:not([type=checkbox]){ width:100%; margin:6px 0; }
+  .plan-step{ display:flex; gap:8px; align-items:center; }
+  .plan-step input[type=checkbox]{ flex-shrink:0; }
+  #savePlan[hidden]{ display:none; }
   /* ---------- Task list ---------- */
   .task-list{ display:flex; flex-direction:column; gap:8px; }
   .task-empty{
@@ -904,6 +910,14 @@
         </select>
         <div id="taskResultCount" class="task-tools-count" aria-live="polite"></div>
       </div>
+      <details class="task-planner">
+        <summary>قسّم مهمة إلى خطوات</summary>
+        <label for="planInput">ما المهمة التي تريد إنجازها؟</label>
+        <input id="planInput" maxlength="90" placeholder="مثال: مراجعة درس النبات">
+        <button class="add-btn" id="makePlan" type="button">اقتراح خطوات</button>
+        <div id="planSteps"></div>
+        <button class="add-btn" id="savePlan" type="button" hidden>إضافة الخطوات المحددة</button>
+      </details>
       <div class="task-list" id="taskList"></div>
     </div>
 
@@ -981,6 +995,7 @@
       <button class="assist-tab active" data-mode="exercise">🏃 تمارين</button>
       <button class="assist-tab" data-mode="cook">🍳 طبخ</button>
       <button class="assist-tab" data-mode="reminder">📅 تذكير</button>
+      <button class="assist-tab" data-mode="plan">📝 تخطيط</button>
       <button class="assist-tab" data-mode="general">💬 عام</button>
     </div>
     <div class="attach-preview" id="attachPreview" style="display:none;">
@@ -1566,6 +1581,11 @@
   }
   async function storeSet(key, val){
     try{ await window.storage.set(key, JSON.stringify(val), false); }catch(e){ console.error(e); }
+    if(window.NamouAndroid && key.startsWith('tasks:') && Array.isArray(val)){
+      window.NamouAndroid.syncTasks(key.slice(6), JSON.stringify(val.map(t=>({
+        id:t.id, text:t.text, time:t.time, reminder:!!t.reminder, done:!!t.done
+      }))));
+    }
   }
 
   function toast(msg){
@@ -3138,6 +3158,7 @@
 
   // ---------- notifications ----------
   function scheduleReminder(task){
+    if(window.NamouAndroid) return;
     if(!('Notification' in window) || Notification.permission!=='granted' || !task.time) return;
     const [h,m] = task.time.split(':').map(Number);
     const target = new Date(); target.setHours(h,m,0,0);
@@ -3280,6 +3301,7 @@
     return parts.length ? parts.join('، ') : 'لا يوجد ملف شخصي محدد بعد';
   }
   function systemPromptFor(mode){
+    if(mode === 'plan') return 'أنت مساعد لتنظيم المهام. قسّم المهمة التي يذكرها المستخدم إلى خطوات قصيرة قابلة للتنفيذ، واقترح مدة معقولة لكل خطوة مع فترات راحة عند الحاجة. تجنب افتراض معلومات لم يذكرها.';
     const schedule = buildScheduleContext();
     const prof = buildProfileContext();
     const persona = `أنت "نمو" — رفيق يومي ودود داخل تطبيق شخصي، لست بوتًا رسميًا جافًا. تتكلم بأسلوب طبيعي دافئ كصديق مهتم وواثق، بجمل قصيرة وبسيطة، وتتجنب القوائم الطويلة إلا إذا كانت فعلاً أوضح. لمسة تشجيع خفيفة مقبولة أحيانًا (كأنك تعرف صاحب التطبيق)، لكن بدون مبالغة أو رموز تعبيرية مفرطة أو حماس مصطنع. جدول المستخدم اليوم: ${schedule}. ملفه الشخصي: ${prof}. لا تقدّم نصائح طبية أو تشخيصية — اقتراحات عامة آمنة فقط.`;
@@ -3575,6 +3597,7 @@ ${undoneList}
   }
   function addAssistAsTask(){
     const firstLine = lastAssistText.split('\n').find(l=>l.trim()) || '';
+    openTaskEditor();
     $('#taskInput').value = firstLine.replace(/\*\*/g,'').slice(0,110);
     selectedCat = assistMode === 'exercise' ? 'exercise' : assistMode === 'cook' ? 'personal' : 'personal';
     document.querySelectorAll('#catRow .cat-chip').forEach(c=>{
@@ -3582,7 +3605,6 @@ ${undoneList}
       c.classList.toggle('active', !!match);
       c.style.background = match ? catById(selectedCat).color : 'transparent';
     });
-    openModal('#taskOverlay');
   }
 
 
@@ -3614,8 +3636,48 @@ ${undoneList}
     }
   }
 
+  function makeLocalPlan(){
+    const topic = $('#planInput').value.trim();
+    if(!topic){ toast('اكتب المهمة أولًا'); return; }
+    const steps = [
+      'التحضير لـ ' + topic,
+      'تنفيذ ' + topic,
+      'مراجعة نتيجة ' + topic
+    ];
+    const list = $('#planSteps');
+    list.innerHTML = '';
+    steps.forEach(text=>{
+      const row = document.createElement('div');
+      row.className = 'plan-step';
+      const check = document.createElement('input');
+      check.type = 'checkbox'; check.checked = true;
+      check.setAttribute('aria-label', 'تحديد الخطوة');
+      const input = document.createElement('input');
+      input.type = 'text'; input.value = text.slice(0,120); input.maxLength = 120;
+      input.setAttribute('aria-label', 'نص الخطوة');
+      row.append(check, input);
+      list.appendChild(row);
+    });
+    $('#savePlan').hidden = false;
+  }
+  async function saveLocalPlan(){
+    const steps = [...$('#planSteps').querySelectorAll('.plan-step')]
+      .filter(row=>row.querySelector('[type=checkbox]').checked)
+      .map(row=>row.querySelector('[type=text]').value.trim()).filter(Boolean);
+    if(!steps.length){ toast('حدد خطوة واحدة على الأقل'); return; }
+    const stamp = Date.now();
+    steps.forEach((text,i)=>tasks.push({id:'p'+stamp+'_'+i, text, cat:'work',
+      time:'', reminder:false, priority:false, done:false}));
+    await storeSet(`tasks:${todayKey()}`, tasks);
+    $('#taskSearch').value = ''; $('#taskFilter').value = 'all';
+    $('#planSteps').innerHTML = ''; $('#planInput').value = ''; $('#savePlan').hidden = true;
+    renderTasks(); updateProgress(); renderWeekStrip();
+    toast('أضيفت الخطوات إلى مهام اليوم');
+  }
   function bindEvents(){
     initTabNav();
+    $('#makePlan').addEventListener('click', makeLocalPlan);
+    $('#savePlan').addEventListener('click', saveLocalPlan);
     $('#taskSearch').addEventListener('input', renderTasks);
     $('#taskFilter').addEventListener('change', renderTasks);
     $('#openTaskModal').addEventListener('click', ()=>openTaskEditor());
@@ -3663,6 +3725,7 @@ ${undoneList}
           exercise:'مثال: أريد تمرينًا لمدة 20 دقيقة بعد العصر',
           cook:'مثال: عندي بيض وطماطم، اقترح لي وصفة عشاء',
           reminder:'مثال: ذكّرني الخميس القادم الساعة 5 مساءً بمراجعة فصل النتح',
+          plan:'مثال: قسّم لي مراجعة فصل النبات إلى خطوات',
           general:'اسأل أي شيء يخص يومك أو صحتك...'
         };
         $('#assistInput').placeholder = placeholders[assistMode];
