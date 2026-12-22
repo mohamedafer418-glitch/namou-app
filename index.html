@@ -1124,7 +1124,7 @@
     <div class="assist-thread" id="assistThread"></div>
     <section id="schedulePreview" class="schedule-preview" style="display:none;" aria-labelledby="scheduleTitle">
       <h3 id="scheduleTitle">مراجعة الجدولة</h3>
-      <p class="fitness-note">عدّل التفاصيل واختر المهام التي تريد حفظها.</p>
+      <p class="fitness-note">لم تُطبّق التغييرات بعد. عدّل التفاصيل واختر «حفظ المختار» لتطبيقها.</p>
       <div id="scheduleRows"></div>
       <p id="scheduleWarning" role="status"></p>
       <label id="overlapOption" style="display:none;"><input type="checkbox" id="allowOverlap"> أوافق على تداخل المواعيد</label>
@@ -3833,6 +3833,7 @@
   }
   function resetConversation(){
     if(assistantBusy){toast('أوقف الرد أولاً');return;}
+    lastScheduleTarget=null;scheduleFocus=false;clearSchedulePreview();
     assistHistory = [];
     removeAttachedImage();
     renderThread();
@@ -3852,8 +3853,9 @@
       $('#assistError').textContent = 'أضف مفتاح API من الملف الشخصي لاستخدام المساعد.';
       $('#assistError').classList.add('show');return;
     }
-    if(assistMode === 'reminder' || assistMode === 'daily'){await handleReminderRequest(q,assistMode);return;}
-    clearSchedulePreview();
+    const intent=scheduleIntent(q,!!pendingSchedule.length || (scheduleFocus && !!lastScheduleTarget));
+    if(assistMode === 'reminder' || assistMode === 'daily' || intent.requested){await handleScheduleConversation(q,assistMode);return;}
+    scheduleFocus=false;clearSchedulePreview();
     const imageForThisTurn = attachedImage, mode = assistMode;
     assistantBusy = true;
     $('#assistLoading').classList.add('show');
@@ -3874,7 +3876,7 @@
         geminiController = new AbortController();
         $('#assistStop').style.display = '';
         let lastRender = 0;
-        text = await requestGemini(historyForApi,systemPromptFor(mode),imageForThisTurn,{
+        text = await requestGemini(historyForApi,systemPromptFor(mode)+' لا تدّع إضافة أو تعديل أي مهمة. أخبر المستخدم باستخدام الجدولة عند طلب إجراء فعلي.',imageForThisTurn,{
           signal:geminiController.signal,
           onText:full=>{
             reply.content=full;
@@ -3883,9 +3885,10 @@
           }
         });
       }else{
-        text = await callProviderChat(historyForApi,systemPromptFor(mode),imageForThisTurn);
+        text = await callProviderChat(historyForApi,systemPromptFor(mode)+' لا تدّع إضافة أو تعديل أي مهمة. أخبر المستخدم باستخدام الجدولة عند طلب إجراء فعلي.',imageForThisTurn);
       }
       if(!text) throw new Error('لم يصل رد نصي، حاول مجددًا.');
+      if(claimsScheduleChange(text)) text='لم أغيّر جدولك. اطلب إضافة المهمة أو تعديلها وحدد اسمها لعرض معاينة الحفظ.';
       reply.content = text;
       lastAssistText = text;
       $('#assistActions').style.display = 'flex';
@@ -3963,6 +3966,7 @@
   async function loadScheduleExisting(items){
     const dates=new Set();
     for(const p of items){
+      if(p.target?.date) dates.add(p.target.date);
       const d=new Date(p.date+'T12:00:00');
       if(isNaN(d.getTime())) continue;
       dates.add(todayKey(d));
@@ -3977,7 +3981,8 @@
     return all;
   }
   function readScheduleRows(){
-    return [...$('#scheduleRows').children].map(row=>({
+    return [...$('#scheduleRows').children].map((row,index)=>({
+      target:pendingSchedule[index]?.target,
       selected:row.querySelector('[data-field="selected"]').checked,
       task:row.querySelector('[data-field="task"]').value.trim(),
       date:row.querySelector('[data-field="date"]').value,
@@ -3989,7 +3994,9 @@
   }
   function updateScheduleWarning(){
     const rows=readScheduleRows();
-    const conflicts=scheduleOverlaps(rows.filter(p=>p.date && p.time && Number.isFinite(p.duration)),scheduleExisting);
+    const targets=rows.filter(p=>p.selected && p.target).map(p=>p.target);
+    const others=scheduleExisting.filter(t=>!targets.some(x=>x.id===t.id && x.date===t.date));
+    const conflicts=scheduleOverlaps(rows.filter(p=>p.date && p.time && Number.isFinite(p.duration)),others);
     $('#scheduleWarning').textContent=conflicts.size ? 'يوجد تداخل محتمل في المواعيد. المدة الافتراضية للمهام القديمة 30 دقيقة.' : '';
     $('#overlapOption').style.display=conflicts.size ? '' : 'none';
     $('#scheduleSave').disabled=scheduleSaving || !rows.some(p=>p.selected) || (conflicts.size>0 && !$('#allowOverlap').checked);
@@ -4009,7 +4016,7 @@
       const row=document.createElement('div');
       row.className='schedule-row';
       const fields=[
-        ['selected','اختيار','checkbox',p.task,true],
+        ['selected',p.target ? 'تعديل مهمة محفوظة' : 'اختيار مهمة','checkbox',p.task,p.selected!==false],
         ['task','المهمة','text',p.task],
         ['date','التاريخ','date',p.date],
         ['time','الوقت','time',p.time],
@@ -4049,76 +4056,173 @@
         if(!p.task || !p.date || isNaN(d.getTime()) || todayKey(d)!==p.date || p.date<todayDate ||
           (p.time && new Date(p.date+'T'+p.time+':00')<=now) ||
           !Number.isInteger(p.duration) || p.duration<5 || p.duration>240 ||
-          (p.reminder && !p.time)) throw new Error('راجع النص والتاريخ والوقت والمدة. التذكير يحتاج وقتًا.');
+          (p.reminder && !p.time)) throw new Error('راجع النص والتاريخ والوقت والمدة.');
       }
-      if(rows.some(p=>p.reminder) && !await requestNotifPermission()) throw new Error('فعّل إذن الإشعارات أو ألغِ التذكير.');
+      const targets=rows.filter(p=>p.target).map(p=>p.target);
       const existing=await loadScheduleExisting(rows);
-      if(scheduleOverlaps(rows,existing).size && !$('#allowOverlap').checked) throw new Error('راجع تداخل المواعيد أولًا.');
-      const byDate=new Map();
-      rows.forEach((p,i)=>{
-        if(!byDate.has(p.date)) byDate.set(p.date,[]);
-        byDate.get(p.date).push({id:'ai'+Date.now()+'_'+i,text:p.task,cat:p.cat,time:p.time,
-          duration:p.duration,reminder:!!p.time && p.reminder,priority:false,done:false});
-      });
-      for(const [date, additions] of byDate){
-        const list=date===todayDate ? tasks : (await storeGet('tasks:'+date)) || [];
-        const merged=[...list,...additions];
-        await storeSet('tasks:'+date,merged);
-        if(date===todayDate){tasks=merged;additions.filter(t=>t.reminder).forEach(scheduleReminder);}
+      for(const target of targets){
+        if(!existing.some(t=>t.id===target.id && t.date===target.date))
+          throw new Error('المهمة المراد تعديلها لم تعد موجودة. أعد طلب التعديل.');
       }
+      const others=existing.filter(t=>!targets.some(x=>x.id===t.id && x.date===t.date));
+      if(scheduleOverlaps(rows,others).size && !$('#allowOverlap').checked) throw new Error('راجع تداخل المواعيد أولًا.');
+      if(rows.some(p=>p.reminder) && !await requestNotifPermission()) throw new Error('فعّل إذن الإشعارات أو ألغِ التذكير.');
+      const dates=new Set(rows.map(p=>p.date));
+      targets.forEach(t=>dates.add(t.date));
+      const lists=new Map();
+      for(const date of dates){
+        const list=date===todayDate ? tasks : (await storeGet('tasks:'+date)) || [];
+        lists.set(date,[...list]);
+      }
+      const saved=[];
+      rows.forEach((p,i)=>{
+        let original={};
+        if(p.target){
+          const list=lists.get(p.target.date);
+          const index=list.findIndex(t=>t.id===p.target.id);
+          if(index<0) throw new Error('تعذّر العثور على المهمة.');
+          original=list.splice(index,1)[0];
+          clearReminder(original);
+        }
+        const task={...original,id:original.id || 'ai'+Date.now()+'_'+i,text:p.task,cat:p.cat,time:p.time,
+          duration:p.duration,reminder:!!p.time && p.reminder,priority:!!original.priority,done:!!original.done};
+        lists.get(p.date).push(task);saved.push({date:p.date,task,updated:!!p.target});
+      });
+      for(const [date,list] of lists){
+        await storeSet('tasks:'+date,list);
+        const check=await storeGet('tasks:'+date);
+        if(!Array.isArray(check) || JSON.stringify(check)!==JSON.stringify(list))
+          throw new Error('تعذّر التحقق من الحفظ. راجع جدولك قبل إعادة المحاولة.');
+        if(date===todayDate) tasks=list;
+      }
+      saved.filter(s=>s.date===todayDate && s.task.reminder).forEach(s=>scheduleReminder(s.task));
+      const last=saved[saved.length-1];
+      lastScheduleTarget={id:last.task.id,date:last.date};scheduleFocus=true;
       renderTasks();updateProgress();renderWeekStrip();renderCalendarList();
       clearSchedulePreview();
-      toast('حُفظت المهام المختارة');
+      const message=saved.map(s=>(s.updated ? 'عُدّلت' : 'أُضيفت')+' «'+s.task.text+'» '+s.date+(s.task.time ? ' '+s.task.time : '')).join('\n');
+      assistHistory.push({role:'assistant',content:message});renderThread();
+      toast('تم حفظ التغييرات والتحقق منها');
     }catch(e){$('#scheduleWarning').textContent=e.message || 'تعذّر حفظ المهام.';}
     finally{scheduleSaving=false;if(pendingSchedule.length) updateScheduleWarning();}
   }
-  async function handleReminderRequest(q,mode='reminder'){
-    assistantBusy=true;
-    clearSchedulePreview();
-    $('#assistLoading').classList.add('show');
-    $('#assistError').classList.remove('show');
-    $('#assistSend').disabled=true;
-    assistHistory.push({role:'user',content:q});
-    renderThread();$('#assistInput').value='';
-    try{
-      const now=new Date(),date=todayKey(now);
-      const context=await loadPlanningContext(now);
-      const instruction='أنت مساعد جدولة. اليوم '+date+' ('+ARABIC_WEEKDAYS[now.getDay()]+
-        ') والوقت المحلي '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+
-        '. الجدول الموجود: '+context+
-        '. '+(mode==='daily' ? 'اقترح خطة يوم واقعية حسب طلب المستخدم، مع فترات راحة ودون تكرار مهامه الموجودة. ' : 'استخرج المهام والمواعيد التي طلبها المستخدم فقط. إن لم يذكر تاريخًا فافترض اليوم. ')+
-        'احسب التواريخ المحلية وتجنب الماضي والتداخل. لا تخترع وقتًا إذا لم يطلب المستخدم جدولًا زمنيًا أو يذكر وقتًا. '+
-        'أعد JSON فقط بالشكل {"tasks":[{"task":"اسم المهمة","date":"YYYY-MM-DD","time":"HH:MM أو null","category":"study","duration":30}]}. '+
-        'التصنيف أحد work,study,exercise,rest,personal. الحد الأقصى 12 مهمة. المدة بالدقائق.';
-      const raw=await callProvider(q,instruction);
-      const proposal=parseScheduleProposal(raw,now);
-      await showSchedulePreview(proposal);
-      assistHistory.push({role:'assistant',content:'جهزت معاينة المهام. راجع المواعيد واختر ما تريد حفظه.'});
-      renderThread();
-      $('#assistActions').style.display='none';
-    }catch(e){
-      assistHistory.pop();renderThread();$('#assistInput').value=q;
-      $('#assistError').textContent='تعذّر إعداد الجدولة: '+(e.message || 'حاول مجددًا.');
-      $('#assistError').classList.add('show');
-    }finally{
-      assistantBusy=false;$('#assistLoading').classList.remove('show');$('#assistSend').disabled=false;
-    }
+  let lastScheduleTarget = null, scheduleFocus = false;
+  function claimsScheduleChange(text){
+    const t=normalizeIntent(text);
+    return /(اضفت|ضفت|عدلت|جدولت|سجلت|حفظت|غيرت|تمت الاضافه|تم التعديل|تمت الجدوله|تم حفظ|تمت اضافه).{0,55}(مهم|جدول|موعد|تذكير|جلس|لك|اسمها|فيزيولوج|زولوج)/.test(t);
   }
-  async function loadPlanningContext(now){
-    const lines=[];
-    for(let i=0;i<7;i++){
-      const d=new Date(now);d.setDate(d.getDate()+i);
-      const key=todayKey(d),list=i===0 ? tasks : (await storeGet('tasks:'+key)) || [];
-      const entries=list.filter(t=>!t.done).slice(0,20).map(t=>(t.time||'بلا وقت')+' '+t.text);
-      if(entries.length) lines.push(key+': '+entries.join('، '));
+  function normalizeIntent(text){
+    return String(text).toLowerCase().replace(/[أإآ]/g,'ا').replace(/[ى]/g,'ي')
+      .replace(/[\u064B-\u065F\u0670ـ]/g,'').replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
+  }
+  function scheduleIntent(text,hasTarget){
+    const q=normalizeIntent(text);
+    const add=/(اضف|ضيف|اضيف|سجل|جدول|ذكرني|ذكريني|حط|احجز|رتب|انشئ|اعمل).{0,45}(مهم|جدول|موعد|تذكير|جلس|دراس|بعد|ساع|غدا|اليوم)/.test(q)
+      || /(?:add|schedule|remind me).{0,40}(?:task|calendar|tomorrow|minute|hour|remind)/.test(q);
+    const edit=/(عدل|تعديل|غير|بدل|صحح|تصحيح|انقل|اجل|احذف|ليس|ليست|مش |قصدي|اعني|بل |بدلا|بدل من)/.test(q);
+    const canEdit=hasTarget || /(مهم|جدول|موعد|تذكير)/.test(q);
+    return {add,edit:edit && canEdit,requested:add || (edit && canEdit)};
+  }
+  function relativeScheduleTime(text,now){
+    const q=normalizeIntent(text);
+    const match=q.match(/بعد\s*(\d+)\s*(دقيق[ةه]|دقائق|ساع[ةه]|ساعات)/);
+    const minutes=match ? Number(match[1])*(match[2].startsWith('ساع') ? 60 : 1) :
+      /بعد\s*(نص|نصف)\s*ساع[ةه]/.test(q) ? 30 : 0;
+    if(!minutes || minutes>10080) return null;
+    const d=new Date(Math.ceil(now.getTime()/60000)*60000+minutes*60000);
+    return {date:todayKey(d),time:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+  }
+  function resolveScheduleOperations(raw, references, now=new Date(), requireUpdate=false, userText=''){
+    const cleaned=String(raw).replace(/^\s*```(?:json)?\s*/i,'').replace(/\s*```\s*$/,'').trim();
+    const data=JSON.parse(cleaned);
+    if(data.clarify) return {clarify:String(data.clarify).slice(0,300)};
+    const ops=data.operations;
+    if(!Array.isArray(ops) || !ops.length || ops.length>12) throw new Error('لم أفهم التعديل المطلوب.');
+    if(requireUpdate && ops.some(op=>op.action!=='update')) throw new Error('حدد المهمة التي تريد تعديلها.');
+    const result=[];
+    for(const op of ops){
+      if(!['create','update'].includes(op.action)) throw new Error('إجراء غير صالح.');
+      const ref=op.action==='update' ? references.find(r=>r.ref===op.target) : null;
+      if(op.action==='update' && !ref) throw new Error('لم أجد المهمة المقصودة. حدد اسمها وموعدها.');
+      const base=ref ? ref.item : {};
+      const item={task:op.task ?? base.task,date:op.date ?? base.date,
+        time:op.time===undefined ? base.time : op.time,
+        category:op.category || base.cat,duration:op.duration || base.duration};
+      const relative=ops.length===1 ? relativeScheduleTime(userText,now) : null;
+      if(relative) Object.assign(item,relative);
+      const validated=parseScheduleProposal(JSON.stringify({tasks:[item]}),now)[0];
+      validated.reminder=op.reminder===undefined ? (ref ? !!base.reminder && !!validated.time : !!validated.time) : !!op.reminder && !!validated.time;
+      if(ref?.kind==='saved') validated.target={id:ref.item.id,date:ref.item.date};
+      if(ref?.kind==='pending') validated.pendingIndex=ref.index;
+      if(result.some(p=>p.pendingIndex!==undefined && p.pendingIndex===validated.pendingIndex ||
+        p.target && validated.target && p.target.id===validated.target.id && p.target.date===validated.target.date))
+        throw new Error('تكرر تعديل المهمة نفسها.');
+      result.push(validated);
     }
-    return lines.join(' | ') || 'لا مهام مسجلة';
+    return {items:result};
+  }
+  async function scheduleReferences(now){
+    const refs=[];
+    const pending=pendingSchedule.length ? readScheduleRows() : [];
+    pending.forEach((p,i)=>refs.push({ref:'P'+(i+1),kind:'pending',index:i,item:p}));
+    const dates=new Set();
+    for(let i=0;i<14;i++){const d=new Date(now);d.setDate(d.getDate()+i);dates.add(todayKey(d));}
+    if(lastScheduleTarget) dates.add(lastScheduleTarget.date);
+    let n=0;
+    for(const date of dates){
+      const list=date===todayKey() ? tasks : (await storeGet('tasks:'+date)) || [];
+      for(const t of list){
+        if(t.done || !t.id) continue;
+        refs.push({ref:'S'+(++n),kind:'saved',item:{...t,task:t.text,date}});
+      }
+    }
+    return {refs,pending};
+  }
+  async function handleScheduleConversation(q,mode='reminder'){
+    assistantBusy=true;
+    $('#assistLoading').classList.add('show');$('#assistError').classList.remove('show');
+    $('#assistSend').disabled=true;$('#assistActions').style.display='none';
+    assistHistory.push({role:'user',content:q});renderThread();$('#assistInput').value='';
+    try{
+      const now=new Date(),{refs,pending}=await scheduleReferences(now);
+      const intent=scheduleIntent(q,refs.length>0 && (pending.length>0 || !!lastScheduleTarget));
+      const context=refs.map(r=>({ref:r.ref,task:r.item.task,date:r.item.date,time:r.item.time,
+        category:r.item.cat,duration:r.item.duration || 30,reminder:!!r.item.reminder}));
+      const last=lastScheduleTarget ? refs.find(r=>r.kind==='saved' && r.item.id===lastScheduleTarget.id && r.item.date===lastScheduleTarget.date)?.ref : null;
+      const instruction='أنت محلل أوامر جدولة. التاريخ والوقت المحلي الآن '+todayKey(now)+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+
+        '. المهام والمقترحات الفعلية '+JSON.stringify(context)+'. آخر مهمة محفوظة '+(last||'لا يوجد')+
+        '. P مقترحات لم تحفظ و S مهام محفوظة. أنشئ أو عدل حسب طلب المستخدم فقط. استخدم المرجع الصحيح عند التعديل. '+
+        'إذا كان الهدف غامضًا أعد {"clarify":"سؤال توضيحي"}. وإلا أعد JSON فقط {"operations":[{"action":"create أو update","target":"مرجع عند التعديل فقط","task":"النص","date":"YYYY-MM-DD","time":null,"category":"study","duration":30,"reminder":false}]}. '+
+        'في التعديل أرسل الحقول المتغيرة فقط واحفظ بقية التفاصيل. التصنيفات work,study,exercise,rest,personal. '+
+        'احسب بعد 30 دقيقة من الوقت المحلي الحالي. لا تفترض أن اقتراحًا قد حفظ. حد أقصى 12 عملية. '+
+        (mode==='daily' ? 'اقترح خطة واقعية دون تكرار الموجود. ' : '')+
+        (intent.edit && !intent.add ? 'هذا طلب تعديل، لا تنشئ مهمة جديدة. ' : '');
+      const raw=await callProvider(q,instruction);
+      const resolved=resolveScheduleOperations(raw,refs,now,intent.edit && !intent.add,q);
+      if(resolved.clarify){
+        assistHistory.push({role:'assistant',content:resolved.clarify});renderThread();return;
+      }
+      const items=pending.map(p=>({...p}));
+      for(const p of resolved.items){
+        if(p.pendingIndex!==undefined){
+          const index=p.pendingIndex;delete p.pendingIndex;
+          items[index]={...items[index],...p};
+        }else{items.push(p);}
+      }
+      if(items.length>12) throw new Error('الحد الأقصى 12 مهمة في المعاينة.');
+      await showSchedulePreview(items);scheduleFocus=true;
+      assistHistory.push({role:'assistant',content:'جهّزت معاينة التغييرات. اضغط «حفظ المختار» لتطبيقها.'});renderThread();
+    }catch(e){
+      $('#assistError').textContent='تعذّر إعداد التغيير: '+(e.message || 'حاول مجددًا.');
+      $('#assistError').classList.add('show');
+      $('#assistInput').value=q;
+    }finally{assistantBusy=false;$('#assistLoading').classList.remove('show');$('#assistSend').disabled=false;}
   }
 
   $('#scheduleRows').addEventListener('input',()=>{ $('#allowOverlap').checked=false;updateScheduleWarning(); });
   $('#scheduleRows').addEventListener('change',e=>{ if(e.target.dataset.field==='date') refreshScheduleExisting(); });
   $('#allowOverlap').addEventListener('change',updateScheduleWarning);
-  $('#scheduleCancel').addEventListener('click',clearSchedulePreview);
+  $('#scheduleCancel').addEventListener('click',()=>{clearSchedulePreview();scheduleFocus=false;});
   $('#scheduleSave').addEventListener('click',saveSchedulePreview);
 
   // ---------- end-of-day summary ----------
