@@ -8,6 +8,7 @@ public class ReminderReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context context, Intent intent) {
         String channel = intent.getStringExtra("channel");
         if ("maintenance".equals(channel)) {
+            TaskWidget.updateAll(context);
             Reminders.rebuild(context);
             PrayerRefreshJob.enqueue(context);
         } else if ("focus".equals(channel)) {

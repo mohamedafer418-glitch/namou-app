@@ -27,35 +27,55 @@ final class PrayerService {
         return i >= 0 && i < CITIES.length ? i : 0;
     }
     static JSONObject today(Context c) {
+        String key = PrayerPlace.key(c);
+        if (key.isEmpty()) return new JSONObject();
         try {
-            String key = "prayer:" + city(c) + ":" + LocalDate.now(Reminders.ALGERIA);
-            return new JSONObject(Reminders.prefs(c).getString(key, "{}"));
+            return new JSONObject(Reminders.prefs(c).getString(
+                "prayer:" + key + ":" + LocalDate.now(PrayerPlace.zone(c)), "{}"));
         } catch (Exception e) { return new JSONObject(); }
     }
     static void refresh(Context context, Runnable done) {
         Context c = context.getApplicationContext();
+        String key = PrayerPlace.key(c);
+        java.time.ZoneId zone = PrayerPlace.zone(c);
         IO.execute(() -> {
             SharedPreferences p = Reminders.prefs(c);
-            int city = city(c);
             try {
-                if (p.getBoolean("prayerEnabled", false)) {
-                    LocalDate now = LocalDate.now(Reminders.ALGERIA);
-                    fetch(c, city, now);
-                    fetch(c, city, now.plusMonths(1));
-                    p.edit().putString("prayerStatus", "تم تحديث المواقيت").apply();
+                if (!key.isEmpty()) {
+                    LocalDate now = LocalDate.now(zone);
+                    fetch(c, key, zone, now);
+                    fetch(c, key, zone, now.plusMonths(1));
+                    if (key.equals(PrayerPlace.key(c)))
+                        p.edit().putString("prayerStatus", "تم تحديث المواقيت").apply();
                 }
             } catch (Exception e) {
-                p.edit().putString("prayerStatus", "تعذّر التحديث. تحقق من الاتصال وأعد المحاولة.").apply();
+                if (key.equals(PrayerPlace.key(c)))
+                    p.edit().putString("prayerStatus", "تعذّر التحديث. تحقق من الاتصال وأعد المحاولة.").apply();
             } finally {
                 Reminders.rebuild(c);
                 if (done != null) new Handler(Looper.getMainLooper()).post(done);
             }
         });
     }
-    private static void fetch(Context c, int city, LocalDate month) throws Exception {
-        double[] coord = COORDS[city];
-        String address = "https://api.aladhan.com/v1/calendar/" + month.getYear() + "/" + month.getMonthValue()
-            + "?latitude=" + coord[0] + "&longitude=" + coord[1] + "&method=19&timezonestring=Africa%2FAlgiers";
+    private static void fetch(Context c, String key, java.time.ZoneId zone, LocalDate month) throws Exception {
+        String endpoint = "calendar/" + month.getYear() + "/" + month.getMonthValue();
+        String query;
+        if (key.startsWith("name:")) {
+            endpoint = "calendarByCity/" + month.getYear() + "/" + month.getMonthValue();
+            query = "city=" + java.net.URLEncoder.encode(key.substring(5), "UTF-8") + "&country=Algeria";
+        } else {
+            double lat, lon;
+            if (key.startsWith("geo:")) {
+                String[] parts = key.split(":");
+                lat = Double.parseDouble(parts[1]); lon = Double.parseDouble(parts[2]);
+            } else {
+                int index = Integer.parseInt(key);
+                lat = COORDS[index][0]; lon = COORDS[index][1];
+            }
+            query = "latitude=" + lat + "&longitude=" + lon;
+        }
+        String address = "https://api.aladhan.com/v1/" + endpoint + "?" + query
+            + "&method=19&timezonestring=" + java.net.URLEncoder.encode(zone.getId(), "UTF-8");
         HttpURLConnection conn = (HttpURLConnection) new URL(address).openConnection();
         conn.setConnectTimeout(10000);
         conn.setReadTimeout(15000);
@@ -74,12 +94,12 @@ final class PrayerService {
                 LocalDate date = LocalDate.parse(gregorian, java.time.format.DateTimeFormatter.ofPattern("dd-MM-uuuu"));
                 JSONObject source = day.getJSONObject("timings");
                 JSONObject times = new JSONObject();
-                for (String key : Reminders.PRAYER_KEYS) {
-                    String time = source.getString(key).substring(0, 5);
-                    if (Reminders.at(date, time, Reminders.ALGERIA) == 0) throw new IllegalStateException("Invalid time");
-                    times.put(key, time);
+                for (String prayer : Reminders.PRAYER_KEYS) {
+                    String time = source.getString(prayer).substring(0, 5);
+                    if (Reminders.at(date, time, zone) == 0) throw new IllegalStateException("Invalid time");
+                    times.put(prayer, time);
                 }
-                edit.putString("prayer:" + city + ":" + date, times.toString());
+                edit.putString("prayer:" + key + ":" + date, times.toString());
             }
             edit.apply();
         } finally { conn.disconnect(); }

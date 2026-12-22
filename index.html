@@ -553,7 +553,8 @@
   .assist-tab[data-mode="general"].active{ background:var(--cool); }
   .assist-tab[data-mode="reminder"].active{ background:var(--violet); }
   .assist-input-row{ display:flex; gap:10px; margin-bottom:12px; }
-  .assist-input-row input{ flex:1; }
+  .assist-input-row input,.assist-input-row textarea{ flex:1;min-width:0;resize:vertical; }
+  .assist-input-row textarea{font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px;min-height:46px;max-height:180px;}
   .assist-send{
     background:var(--primary); color:#0B0F0D; padding:0 18px; border-radius:var(--radius-sm);
     font-weight:700; font-size:14px; flex-shrink:0;
@@ -756,6 +757,39 @@
   .android-app .theme-row{grid-column:1 / -1}
   .android-app .theme-switch .shop-btn{overflow-wrap:anywhere;min-height:44px}
 }
+
+:root[data-theme="light"]{
+  color-scheme:light;--primary:#34764a;--gold:#805700;--cool:#286c75;--coral:#a7442a;--violet:#714e9d;
+}
+:root[data-theme="light"] header{background:var(--surface);backdrop-filter:none}
+:root[data-theme="light"] .btn-primary,:root[data-theme="light"] .assist-send{color:#fff}
+:root[data-theme="light"] .cat-chip.active,:root[data-theme="light"] .assist-tab.active{color:#101810}
+:root[data-theme="light"] input,:root[data-theme="light"] select,:root[data-theme="light"] textarea{
+  color:var(--text);background-color:var(--surface-2);border-color:var(--line)
+}
+.android-app #bottomNav{display:none!important}
+:root[data-theme="light"] .assist-tab.active{color:#fff}
+
+  .progress-chart{margin-top:18px;padding:12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-2);min-width:0}
+  .chart-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .chart-switch{display:flex;gap:5px}
+  .chart-switch button{border:1px solid var(--line);border-radius:10px;padding:6px 10px;color:var(--text);background:var(--surface)}
+  .chart-switch button[aria-pressed="true"]{background:var(--primary);color:#0B0F0D}
+  .chart-graphic{width:100%;display:block;height:auto;overflow:visible;margin-top:8px}
+  .chart-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text-muted)}
+  .chart-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:4px}
+  .chart-data{margin-top:10px;font-size:13px;color:var(--text-muted)}
+  .chart-data table{width:100%;border-collapse:collapse;text-align:center}
+  .chart-data td,.chart-data th{padding:5px;border-bottom:1px solid var(--line)}
+
+  .schedule-preview{margin-top:14px;border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px;background:var(--surface-2)}
+  .schedule-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .schedule-row label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-muted);min-width:0}
+  .schedule-row label:has([data-field="task"]){grid-column:1/-1}
+  .schedule-row input,.schedule-row select{min-width:0;width:100%}
+  .schedule-row input[type="checkbox"]{width:20px;height:20px;accent-color:var(--primary)}
+  #scheduleWarning{color:var(--text-muted);font-size:13px;margin:8px 0}
+  .assist-tab[data-mode="daily"].active,.assist-tab[data-mode="study"].active,.assist-tab[data-mode="quiz"].active,.assist-tab[data-mode="summaryText"].active{background:var(--primary)}
 </style>
 </head>
 <body>
@@ -1063,6 +1097,10 @@
       <button class="assist-tab" data-mode="cook">🍳 طبخ</button>
       <button class="assist-tab" data-mode="reminder">📅 تذكير</button>
       <button class="assist-tab" data-mode="plan">📝 تخطيط</button>
+      <button class="assist-tab" data-mode="daily">🗓️ خطة يومي</button>
+      <button class="assist-tab" data-mode="study">📚 مذاكرة</button>
+      <button class="assist-tab" data-mode="quiz">❓ اختبرني</button>
+      <button class="assist-tab" data-mode="summaryText">📄 تلخيص</button>
       <button class="assist-tab" data-mode="general">💬 عام</button>
     </div>
     <div class="attach-preview" id="attachPreview" style="display:none;">
@@ -1072,17 +1110,29 @@
     </div>
     <div class="assist-input-row">
       <button class="attach-btn" id="attachImageBtn" type="button" title="أرفق صورة">📷</button>
-      <input type="text" id="assistInput" placeholder="مثال: أريد تمرينًا لمدة 20 دقيقة بعد العصر">
+      <textarea aria-label="رسالتك إلى نمو" id="assistInput" rows="2" placeholder="مثال: أريد تمرينًا لمدة 20 دقيقة بعد العصر"></textarea>
       <button class="assist-send" id="assistSend">اسأل</button>
     </div>
     <input type="file" id="assistImageInput" accept="image/*" style="display:none;">
     <div class="assist-hint" id="assistHint">سيأخذ الاقتراح بعين الاعتبار جدولك اليوم وملفك الشخصي (إن وجد). يتطلب اتصالًا بالإنترنت.</div>
     <div class="assist-loading" id="assistLoading">
       <div class="dot-flash"><span></span><span></span><span></span></div>
-      <span>نمو يفكّر...</span>
+      <span>نمو يجهّز الرد...</span>
+      <button class="btn btn-ghost" id="assistStop" type="button" style="display:none;">إيقاف</button>
     </div>
     <div class="assist-error" id="assistError"></div>
     <div class="assist-thread" id="assistThread"></div>
+    <section id="schedulePreview" class="schedule-preview" style="display:none;" aria-labelledby="scheduleTitle">
+      <h3 id="scheduleTitle">مراجعة الجدولة</h3>
+      <p class="fitness-note">لم تُطبّق التغييرات بعد. عدّل التفاصيل واختر «حفظ المختار» لتطبيقها.</p>
+      <div id="scheduleRows"></div>
+      <p id="scheduleWarning" role="status"></p>
+      <label id="overlapOption" style="display:none;"><input type="checkbox" id="allowOverlap"> أوافق على تداخل المواعيد</label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="scheduleCancel">إلغاء</button>
+        <button type="button" class="btn btn-primary" id="scheduleSave">حفظ المختار</button>
+      </div>
+    </section>
     <div class="assist-response-actions" id="assistActions" style="display:none;">
       <button class="btn btn-primary" id="assistAddTask">أضف كمهمة</button>
       <button class="btn btn-ghost" id="assistCopy">نسخ 📋</button>
@@ -1122,6 +1172,21 @@
       </div>
     </div>
     <div class="stats-grid" id="statsGrid"></div>
+    <section class="progress-chart" aria-labelledby="chartHeading">
+      <div class="chart-head">
+        <h3 id="chartHeading">تطور الإنجاز اليومي</h3>
+        <div class="chart-switch" id="chartSwitch">
+          <button type="button" data-chart="bars" aria-pressed="true">أعمدة</button>
+          <button type="button" data-chart="line" aria-pressed="false">منحنى</button>
+        </div>
+      </div>
+      <div id="chartGraphic"></div>
+      <div class="chart-legend">
+        <span><i style="background:var(--primary)"></i>مكتملة</span>
+        <span><i style="background:var(--text-muted)"></i>إجمالي المهام</span>
+      </div>
+      <details class="chart-data"><summary>عرض الأرقام اليومية</summary><div id="chartTable"></div></details>
+    </section>
   </div>
 
   <!-- GARDEN ARCHIVE -->
@@ -1396,6 +1461,11 @@
     </div>
     <div class="field" id="geminiKeyField" style="display:none;">
       <input type="password" id="profGeminiKey" placeholder="مفتاح Gemini API">
+      <label for="profGeminiSpeed" style="display:block;margin-top:12px;">سرعة مساعد Gemini</label>
+      <select id="profGeminiSpeed">
+        <option value="fast">سريع — للاستخدام اليومي</option>
+        <option value="balanced">متوازن — للتفكير الأعمق</option>
+      </select>
       <p style="color:var(--text-muted); font-size:11px; margin-top:6px; line-height:1.7;">
         احصل عليه مجانًا من <span class="mono" style="color:var(--primary);">aistudio.google.com</span> بحساب جوجل عادي، بدون بطاقة بنكية. اضغط "Get API key" وانسخه هنا.
       </p>
@@ -1679,7 +1749,7 @@
     try{ await window.storage.set(key, JSON.stringify(val), false); }catch(e){ console.error(e); }
     if(window.NamouAndroid && key.startsWith('tasks:') && Array.isArray(val)){
       window.NamouAndroid.syncTasks(key.slice(6), JSON.stringify(val.map(t=>({
-        id:t.id, text:t.text, time:t.time, cat:t.cat, reminder:!!t.reminder, done:!!t.done
+        id:t.id, text:t.text, time:t.time, cat:t.cat, reminder:!!t.reminder, done:!!t.done, priority:!!t.priority
       }))));
     }
   }
@@ -1809,7 +1879,7 @@
     const savedTheme = (await storeGet('theme')) || 'dark';
     applyTheme(savedTheme);
 
-    const savedTab = (await storeGet('activeMainTab')) || 'today';
+    const savedTab = window.NamouAndroid ? 'today' : ((await storeGet('activeMainTab')) || 'today');
     document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active', p.dataset.tab===savedTab));
     document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===savedTab));
 
@@ -3236,8 +3306,10 @@
 
   // ---------- stats ----------
   let statsRange = 7;
+  let chartMode = 'bars', chartDays = [], statsRequest = 0;
   async function renderStats(rangeDays){
     statsRange = rangeDays;
+    const requestId = ++statsRequest, days = [];
     let totalTasks = 0, doneTasks = 0, totalPoints = 0;
     const catCounts = {};
     let activeDays = 0;
@@ -3245,6 +3317,7 @@
       const d = new Date(today); d.setDate(d.getDate()-i);
       const key = todayKey(d);
       const data = key===todayKey() ? tasks : (await storeGet(`tasks:${key}`)) || [];
+      days.unshift({date:d, total:data.length, done:data.filter(t=>t.done).length});
       if(data.length){
         activeDays++;
         totalTasks += data.length;
@@ -3257,6 +3330,9 @@
         });
       }
     }
+    if(requestId !== statsRequest) return;
+    chartDays = days;
+    renderProgressChart();
     const rate = totalTasks ? Math.round((doneTasks/totalTasks)*100) : 0;
     let bestCat = '—';
     let bestCount = 0;
@@ -3272,6 +3348,54 @@
       <div class="stat-box"><div class="stat-value">${activeDays}</div><div class="stat-label">أيام نشطة من ${rangeDays}</div></div>
     `;
   }
+
+  function renderProgressChart(){
+    const graphic = $('#chartGraphic'), table = $('#chartTable');
+    if(!graphic || !chartDays.length) return;
+    const days = chartDays, n = days.length;
+    const max = Math.max(1,...days.map(d=>d.total));
+    const left=30, right=346, top=15, bottom=144, width=right-left;
+    const x = i=>left+width*(i+0.5)/n, y = v=>bottom-(bottom-top)*v/max;
+    const num = v=>new Intl.NumberFormat('ar-DZ').format(v);
+    const label = d=>d.toLocaleDateString('ar-DZ',{day:'numeric',month:'short'});
+    const color = 'var(--primary)', muted = 'var(--text-muted)';
+    let svg = '';
+    const ticks = [...new Set([0,Math.ceil(max/2),max])];
+    ticks.forEach(v=>{
+      svg += `<line x1="${left}" y1="${y(v)}" x2="${right}" y2="${y(v)}" stroke="var(--line)"/>
+        <text x="${left-5}" y="${y(v)+4}" text-anchor="end" font-size="10" fill="${muted}">${num(v)}</text>`;
+    });
+    const tip = d=>`<title>${label(d.date)}: ${num(d.done)} من ${num(d.total)}</title>`;
+    if(chartMode==='bars'){
+      const w=Math.min(28,width/n*0.72);
+      days.forEach((d,i)=>{
+        svg += `<g>${tip(d)}<rect x="${x(i)-w/2}" y="${y(d.total)}" width="${w}" height="${bottom-y(d.total)}" rx="2" fill="${muted}" opacity=".5"/>
+          <rect x="${x(i)-w/2}" y="${y(d.done)}" width="${w}" height="${bottom-y(d.done)}" rx="2" fill="${color}"/></g>`;
+      });
+    }else{
+      for(const [key,stroke] of [['total',muted],['done',color]]){
+        const points=days.map((d,i)=>`${x(i)},${y(d[key])}`).join(' ');
+        svg += `<polyline points="${points}" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>`;
+      }
+      days.forEach((d,i)=>{svg+=`<circle cx="${x(i)}" cy="${y(d.done)}" r="3" fill="${color}">${tip(d)}</circle>`;});
+    }
+    const every=n<=7 ? 1 : 6;
+    days.forEach((d,i)=>{
+      if(i%every===0 || i===n-1){
+        if(n>7 && i===n-1 && i%every<3) return;
+        svg+=`<text x="${x(i)}" y="164" text-anchor="middle" font-size="10" fill="${muted}">${num(d.date.getDate())}</text>`;
+      }
+    });
+    graphic.innerHTML = `<svg class="chart-graphic" viewBox="0 0 360 176" direction="ltr" role="img" aria-label="رسم الإنجاز اليومي، التفاصيل في الجدول أدناه">${svg}</svg>
+      ${days.every(d=>d.total===0) ? '<p class="fitness-note">لا توجد مهام مسجلة في هذه الفترة.</p>' : ''}`;
+    table.innerHTML = `<table><thead><tr><th>التاريخ</th><th>مكتملة</th><th>الإجمالي</th></tr></thead><tbody>${days.map(d=>
+      `<tr><td>${label(d.date)}</td><td>${num(d.done)}</td><td>${num(d.total)}</td></tr>`).join('')}</tbody></table>`;
+  }
+  $('#chartSwitch').querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>{
+    chartMode=button.dataset.chart;
+    $('#chartSwitch').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+    renderProgressChart();
+  }));
 
   // ---------- routines ----------
   function renderRoutines(){
@@ -3397,6 +3521,7 @@
 
   let refreshNotifBtn = ()=>{};
   async function requestNotifPermission(){
+    if(window.NamouAndroid){window.NamouAndroid.requestNotifications();return true;}
     if(!('Notification' in window)){ toast('المتصفح لا يدعم التنبيهات'); return false; }
     if(Notification.permission==='granted') return true;
     if(Notification.permission==='denied'){
@@ -3446,6 +3571,7 @@
     $('#apiKeyField').style.display = 'block';
     $('#profProvider').value = profile.provider || 'gemini';
     $('#profGeminiKey').value = profile.geminiKey || '';
+    $('#profGeminiSpeed').value = profile.geminiSpeed || 'fast';
     $('#profApiKey').value = profile.apiKey || '';
     toggleProviderFields();
     renderPoints();
@@ -3461,6 +3587,7 @@
       diet: $('#profDiet').value.trim(),
       provider: $('#profProvider').value,
       geminiKey: $('#profGeminiKey').value.trim(),
+      geminiSpeed: $('#profGeminiSpeed').value,
       apiKey: $('#profApiKey').value.trim(),
     };
     await storeSet('profile', profile);
@@ -3487,6 +3614,9 @@
     return parts.length ? parts.join('، ') : 'لا يوجد ملف شخصي محدد بعد';
   }
   function systemPromptFor(mode){
+    if(mode === 'study') return 'أنت مساعد دراسة. اشرح المفهوم خطوة بخطوة بمثال مناسب لمستوى الطالب، ثم اقترح تمرينًا قصيرًا للمراجعة. اطلب توضيح المادة أو المستوى إذا لزم. تجنب اختلاق معلومات.';
+    if(mode === 'quiz') return 'أنت مساعد للمراجعة. اطرح سؤالًا واحدًا واضحًا في كل مرة حول الموضوع الذي يحدده الطالب، وانتظر إجابته ثم أعطه تغذية راجعة واشرح السبب. إن لم يحدد موضوعًا فاسأله عنه.';
+    if(mode === 'summaryText') return 'لخّص النص الذي يرسله الطالب في نقاط واضحة، واستخرج الأفكار الأساسية والمصطلحات المهمة. لا تضف معلومات خارج النص. إذا لم يرسل نصًا فاطلب منه إرساله.';
     if(mode === 'plan') return 'أنت مساعد لتنظيم المهام. قسّم المهمة التي يذكرها المستخدم إلى خطوات قصيرة قابلة للتنفيذ، واقترح مدة معقولة لكل خطوة مع فترات راحة عند الحاجة. تجنب افتراض معلومات لم يذكرها.';
     const schedule = buildScheduleContext();
     const prof = buildProfileContext();
@@ -3532,26 +3662,102 @@
     return fallback;
   }
   let lastAssistText = '';
-  async function callGeminiChat(messages, systemPrompt, image){
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${encodeURIComponent(profile.geminiKey)}`;
+  function geminiRequestBody(messages, systemPrompt, image){
+    const balanced = profile.geminiSpeed === 'balanced';
     const contents = messages.map((m,i)=>{
       const parts = [];
-      if(i===messages.length-1 && image){
-        parts.push({ inline_data:{ mime_type: image.mimeType, data: image.base64 } });
+      if(i===messages.length-1 && image && m.role==='user'){
+        parts.push({inlineData:{mimeType:image.mimeType,data:image.base64}});
       }
-      const text = (i===0 && m.role==='user') ? `${systemPrompt}\n\nسؤال المستخدم:\n${m.content}` : m.content;
-      parts.push({ text });
-      return { role: m.role==='assistant' ? 'model' : 'user', parts };
+      parts.push({text:m.content});
+      return {role:m.role==='assistant' ? 'model' : 'user',parts};
     });
-    const response = await fetch(url, {
-      method:'POST',
-      headers:{ 'Content-Type':'application/json' },
-      body: JSON.stringify({ contents })
-    });
-    const data = await response.json();
-    if(data.error){ throw new Error(statusMessage(response.status) || data.error.message || 'خطأ في الاتصال'); }
-    const parts = data.candidates?.[0]?.content?.parts || [];
-    return parts.map(p=>p.text||'').join('\n').trim();
+    while(contents.length && contents[0].role==='model') contents.shift();
+    return {
+      systemInstruction:{parts:[{text:systemPrompt}]},
+      contents,
+      generationConfig:{
+        thinkingConfig:{thinkingLevel:balanced ? 'low' : 'minimal'},
+        maxOutputTokens:balanced ? 3000 : 1800
+      }
+    };
+  }
+  function geminiText(data){
+    return (data.candidates?.[0]?.content?.parts || [])
+      .filter(p=>!p.thought && typeof p.text==='string').map(p=>p.text).join('');
+  }
+  function geminiEvent(event){
+    const data = event.split(/\r?\n/).filter(line=>line.startsWith('data:'))
+      .map(line=>line.slice(5).trimStart()).join('\n');
+    if(!data || data==='[DONE]') return null;
+    return JSON.parse(data);
+  }
+  async function requestGemini(messages, systemPrompt, image, options={}){
+    const balanced = profile.geminiSpeed === 'balanced';
+    const model = balanced ? 'gemini-3.8-flash' : 'gemini-3.5-flash-lite';
+    const method = options.onText ? 'streamGenerateContent?alt=sse&' : 'generateContent?';
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/'+model+':'+method+'key='+encodeURIComponent(profile.geminiKey);
+    const controller = new AbortController();
+    let timedOut = false;
+    const abort = ()=>controller.abort();
+    if(options.signal?.aborted) abort();
+    else options.signal?.addEventListener('abort',abort,{once:true});
+    const timer = setTimeout(()=>{timedOut=true;controller.abort();},45000);
+    try{
+      const response = await fetch(url,{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(geminiRequestBody(messages,systemPrompt,image)),signal:controller.signal
+      });
+      if(!response.ok){
+        const data = await response.json().catch(()=>({}));
+        throw new Error(statusMessage(response.status) || data.error?.message || 'خطأ في الاتصال');
+      }
+      if(!options.onText){
+        const data = await response.json();
+        if(data.error) throw new Error(data.error.message || 'خطأ في الاتصال');
+        return geminiText(data).trim();
+      }
+      let buffer = '', full = '';
+      const consume = event=>{
+        const data = geminiEvent(event);
+        if(data?.error) throw new Error(data.error.message || 'خطأ في الاتصال');
+        const piece = data ? geminiText(data) : '';
+        if(piece){full += piece; options.onText(full);}
+      };
+      const drain = ()=>{
+        let match;
+        while((match=/\r?\n\r?\n/.exec(buffer))){
+          consume(buffer.slice(0,match.index));
+          buffer=buffer.slice(match.index+match[0].length);
+        }
+      };
+      if(response.body?.getReader){
+        const reader = response.body.getReader(), decoder = new TextDecoder();
+        try{
+          while(true){
+            const chunk = await reader.read();
+            if(chunk.done) break;
+            buffer += decoder.decode(chunk.value,{stream:true});
+            drain();
+          }
+          buffer += decoder.decode();
+        }finally{reader.releaseLock();}
+      }else{
+        buffer = await response.text();
+      }
+      drain();
+      if(buffer.trim()) consume(buffer);
+      return full.trim();
+    }catch(e){
+      if(timedOut) throw new Error('انتهت مهلة انتظار Gemini، حاول مجددًا.');
+      throw e;
+    }finally{
+      clearTimeout(timer);
+      options.signal?.removeEventListener('abort',abort);
+    }
+  }
+  async function callGeminiChat(messages, systemPrompt, image){
+    return requestGemini(messages,systemPrompt,image);
   }
   async function callAnthropicChat(messages, useOwnKey, systemPrompt, image){
     const headers = { 'Content-Type':'application/json' };
@@ -3609,6 +3815,9 @@
   }
 
   let assistHistory = [];
+  let assistantBusy = false;
+  let geminiController = null;
+  $('#assistStop').onclick = ()=>geminiController?.abort();
   let attachedImage = null;
   function renderThread(){
     const thread = $('#assistThread');
@@ -3623,6 +3832,8 @@
     $('#newConvoBtn').style.display = assistHistory.length ? '' : 'none';
   }
   function resetConversation(){
+    if(assistantBusy){toast('أوقف الرد أولاً');return;}
+    lastScheduleTarget=null;scheduleFocus=false;clearSchedulePreview();
     assistHistory = [];
     removeAttachedImage();
     renderThread();
@@ -3635,100 +3846,384 @@
     $('#assistImageInput').value = '';
   }
   async function askAssistant(){
+    if(assistantBusy) return;
     const q = $('#assistInput').value.trim();
-    if(!q){ toast('اكتب سؤالك أولاً'); return; }
-
+    if(!q){toast('اكتب سؤالك أولاً');return;}
     if(!hasStandaloneKey()){
-      $('#assistError').textContent = 'هذه الميزة تحتاج مفتاح API خاص بك — أضفه من 👤 الملف الشخصي (Gemini مجاني، أو Anthropic).';
-      $('#assistError').classList.add('show');
-      return;
+      $('#assistError').textContent = 'أضف مفتاح API من الملف الشخصي لاستخدام المساعد.';
+      $('#assistError').classList.add('show');return;
     }
-
-    if(assistMode === 'reminder'){ await handleReminderRequest(q); return; }
-
-    const imageForThisTurn = attachedImage;
+    const intent=scheduleIntent(q,!!pendingSchedule.length || (scheduleFocus && !!lastScheduleTarget));
+    if(assistMode === 'reminder' || assistMode === 'daily' || intent.requested){await handleScheduleConversation(q,assistMode);return;}
+    scheduleFocus=false;clearSchedulePreview();
+    const imageForThisTurn = attachedImage, mode = assistMode;
+    assistantBusy = true;
     $('#assistLoading').classList.add('show');
     $('#assistError').classList.remove('show');
     $('#assistSend').disabled = true;
-    assistHistory.push({ role:'user', content:q, imageDataUri: imageForThisTurn ? imageForThisTurn.dataUri : null });
+    $('#assistActions').style.display = 'none';
+    const user = {role:'user',content:q,imageDataUri:imageForThisTurn ? imageForThisTurn.dataUri : null};
+    assistHistory.push(user);
+    const historyForApi = assistHistory.slice(-8).map(m=>({role:m.role,content:m.content}));
+    const reply = {role:'assistant',content:''};
+    assistHistory.push(reply);
     renderThread();
     $('#assistInput').value = '';
     removeAttachedImage();
     try{
-      const historyForApi = assistHistory.slice(-8).map(m=>({ role:m.role, content:m.content }));
-      const text = await callProviderChat(historyForApi, systemPromptFor(assistMode), imageForThisTurn);
-      lastAssistText = text || 'لم يصل رد، حاول مجددًا.';
-      assistHistory.push({ role:'assistant', content:lastAssistText });
-      renderThread();
-      $('#assistActions').style.display = 'flex';
-      await logAiInteraction(assistMode, q, lastAssistText);
-    }catch(e){
-      assistHistory.pop();
-      renderThread();
-      $('#assistError').textContent = resolveErrorMessage(e, 'تعذّر الاتصال — تحقق من صحة المفتاح الذي أدخلته في الملف الشخصي، ومن اتصالك بالإنترنت.');
-      $('#assistError').classList.add('show');
-    }finally{
-      $('#assistLoading').classList.remove('show');
-      $('#assistSend').disabled = false;
-    }
-  }
-
-  async function handleReminderRequest(q){
-    $('#assistLoading').classList.add('show');
-    $('#assistError').classList.remove('show');
-    $('#assistSend').disabled = true;
-    assistHistory.push({ role:'user', content:q });
-    renderThread();
-    $('#assistInput').value = '';
-    try{
-      const now = new Date();
-      const todayIso = todayKey(now);
-      const weekdayName = ARABIC_WEEKDAYS[now.getDay()];
-      const sysPrompt = `أنت محلل جدولة زمنية. تاريخ اليوم فعليًا: ${todayIso} (${weekdayName}). حلّل طلب المستخدم واستخرج منه: نص المهمة، والتاريخ المقصود (احسبه فعليًا بصيغة YYYY-MM-DD بناءً على تاريخ اليوم أعلاه)، والوقت إن ذُكر (HH:MM بصيغة 24 ساعة، أو null إن لم يُذكر). إن لم يذكر المستخدم يومًا محددًا، افترض اليوم. أجب بصيغة JSON خالصة فقط بلا أي نص أو Markdown حولها بهذا الشكل بالضبط: {"task":"...", "date":"YYYY-MM-DD", "time":"HH:MM أو null"}`;
-      const raw = await callProvider(q, sysPrompt);
-      const cleaned = raw.replace(/```json|```/g,'').trim();
-      const parsed = JSON.parse(cleaned);
-      if(!parsed.task || !parsed.date) throw new Error('لم أفهم الطلب بوضوح');
-      const targetDate = new Date(parsed.date+'T00:00:00');
-      if(isNaN(targetDate.getTime())) throw new Error('تعذّر تحديد تاريخ صالح');
-      const todayMidnight = new Date(todayIso+'T00:00:00');
-      if(targetDate < todayMidnight) throw new Error('التاريخ المستخرج في الماضي');
-
-      const time = (parsed.time && parsed.time!=='null' && /^\d{2}:\d{2}$/.test(parsed.time)) ? parsed.time : '';
-      const reminder = !!time;
-      const newTask = { id:'t'+Date.now(), text:parsed.task, cat:'personal', time, reminder, priority:false, done:false };
-      const isToday = parsed.date === todayIso;
-      if(isToday){
-        tasks.push(newTask);
-        await storeSet(`tasks:${todayIso}`, tasks);
-        if(reminder) scheduleReminder(newTask);
-        renderTasks(); updateProgress(); renderWeekStrip();
-      } else {
-        const existing = (await storeGet(`tasks:${parsed.date}`)) || [];
-        existing.push(newTask);
-        await storeSet(`tasks:${parsed.date}`, existing);
+      let text;
+      if(profile.provider !== 'anthropic'){
+        geminiController = new AbortController();
+        $('#assistStop').style.display = '';
+        let lastRender = 0;
+        text = await requestGemini(historyForApi,systemPromptFor(mode)+' لا تدّع إضافة أو تعديل أي مهمة. أخبر المستخدم باستخدام الجدولة عند طلب إجراء فعلي.',imageForThisTurn,{
+          signal:geminiController.signal,
+          onText:full=>{
+            reply.content=full;
+            const now=Date.now();
+            if(now-lastRender>70){renderThread();lastRender=now;}
+          }
+        });
+      }else{
+        text = await callProviderChat(historyForApi,systemPromptFor(mode)+' لا تدّع إضافة أو تعديل أي مهمة. أخبر المستخدم باستخدام الجدولة عند طلب إجراء فعلي.',imageForThisTurn);
       }
-      const dLabel = `${ARABIC_WEEKDAYS[targetDate.getDay()]}، ${targetDate.getDate()} ${ARABIC_MONTHS[targetDate.getMonth()]}`;
-      const confirmMsg = `تم الجدولة ✅\n"${parsed.task}"\nفي: ${dLabel}${time ? ' الساعة '+time : ''}`;
-      lastAssistText = confirmMsg;
-      assistHistory.push({ role:'assistant', content:confirmMsg });
+      if(!text) throw new Error('لم يصل رد نصي، حاول مجددًا.');
+      if(claimsScheduleChange(text)) text='لم أغيّر جدولك. اطلب إضافة المهمة أو تعديلها وحدد اسمها لعرض معاينة الحفظ.';
+      reply.content = text;
+      lastAssistText = text;
+      $('#assistActions').style.display = 'flex';
       renderThread();
-      $('#assistActions').style.display = 'none';
-      await logAiInteraction('reminder', q, confirmMsg);
-      playChime('task');
-      toast(isToday ? 'أُضيفت لمهام اليوم' : 'أُضيفت للرزنامة 📅');
+      await logAiInteraction(mode,q,text);
     }catch(e){
-      assistHistory.pop();
+      const stopped = geminiController?.signal.aborted;
+      if(!reply.content){assistHistory = assistHistory.filter(m=>m!==reply && m!==user);$('#assistInput').value=q;}
+      if(stopped){toast('أُوقف الرد');}
+      else{
+        $('#assistError').textContent = resolveErrorMessage(e,'تعذّر الاتصال بالمزوّد.');
+        $('#assistError').classList.add('show');
+      }
       renderThread();
-      $('#assistError').textContent = e.message && !e.message.includes('fetch')
-        ? `تعذّر جدولة التذكير: ${e.message} — جرّب صياغة أوضح (مثال: "ذكّرني الخميس القادم الساعة 5 مساءً بـ...")`
-        : resolveErrorMessage(e, 'تعذّر الاتصال بالمزوّد.');
-      $('#assistError').classList.add('show');
     }finally{
+      geminiController = null;
+      assistantBusy = false;
+      $('#assistStop').style.display = 'none';
       $('#assistLoading').classList.remove('show');
       $('#assistSend').disabled = false;
     }
   }
+  function parseScheduleProposal(raw, now=new Date()){
+    const cleaned=String(raw).replace(/^\s*```(?:json)?\s*/i,'').replace(/\s*```\s*$/,'').trim();
+    const parsed=JSON.parse(cleaned);
+    const items=Array.isArray(parsed.tasks) ? parsed.tasks : [parsed];
+    if(!items.length || items.length>12) throw new Error('اقترح من مهمة واحدة إلى 12 مهمة.');
+    const first=todayKey(now);
+    return items.map(item=>{
+      const text=String(item.task || '').trim().slice(0,160);
+      const date=String(item.date || '');
+      const time=item.time && item.time!=='null' ? String(item.time) : '';
+      const dateObj=new Date(date+'T00:00:00');
+      if(!text || !/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(dateObj.getTime()) || todayKey(dateObj)!==date || date<first)
+        throw new Error('توجد مهمة بتاريخ غير صالح أو في الماضي.');
+      if(time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new Error('وقت غير صالح.');
+      if(time && new Date(date+'T'+time+':00')<=now) throw new Error('يوجد موعد في الماضي، اختر وقتًا لاحقًا.');
+      const duration=Number(item.duration);
+      return {task:text,date,time,cat:['work','study','exercise','rest','personal'].includes(item.category) ? item.category : 'personal',
+        duration:Number.isFinite(duration) && duration>=5 && duration<=240 ? Math.round(duration) : 30,
+        reminder:!!time};
+    });
+  }
+  function scheduleOverlaps(proposals, existing){
+    const intervals=[];
+    const startAt=(date,time)=>new Date(date+'T'+time+':00').getTime();
+    for(const entry of existing){
+      if(entry.time && !entry.done){
+        const start=startAt(entry.date,entry.time);
+        if(Number.isFinite(start)) intervals.push({start,end:start+(entry.duration||30)*60000,index:-1});
+      }
+    }
+    const conflicts=new Set();
+    proposals.forEach((p,index)=>{
+      if(!p.time || p.selected===false) return;
+      const start=startAt(p.date,p.time),end=start+p.duration*60000;
+      for(const other of intervals){
+        if(start<other.end && end>other.start){
+          conflicts.add(index);
+          if(other.index>=0) conflicts.add(other.index);
+        }
+      }
+      intervals.push({start,end,index});
+    });
+    return conflicts;
+  }
+  let pendingSchedule = [], scheduleExisting = [], scheduleSaving = false, scheduleRefresh = 0;
+  function clearSchedulePreview(){
+    pendingSchedule=[];scheduleExisting=[];scheduleRefresh++;
+    $('#schedulePreview').style.display='none';
+    $('#scheduleRows').replaceChildren();
+    $('#scheduleWarning').textContent='';
+    $('#allowOverlap').checked=false;
+  }
+  async function loadScheduleExisting(items){
+    const dates=new Set();
+    for(const p of items){
+      if(p.target?.date) dates.add(p.target.date);
+      const d=new Date(p.date+'T12:00:00');
+      if(isNaN(d.getTime())) continue;
+      dates.add(todayKey(d));
+      d.setDate(d.getDate()-1);dates.add(todayKey(d));
+      d.setDate(d.getDate()+2);dates.add(todayKey(d));
+    }
+    const all=[];
+    for(const date of dates){
+      const list=date===todayKey() ? tasks : (await storeGet('tasks:'+date)) || [];
+      list.forEach(t=>all.push({...t,date}));
+    }
+    return all;
+  }
+  function readScheduleRows(){
+    return [...$('#scheduleRows').children].map((row,index)=>({
+      target:pendingSchedule[index]?.target,
+      selected:row.querySelector('[data-field="selected"]').checked,
+      task:row.querySelector('[data-field="task"]').value.trim(),
+      date:row.querySelector('[data-field="date"]').value,
+      time:row.querySelector('[data-field="time"]').value,
+      cat:row.querySelector('[data-field="cat"]').value,
+      duration:Number(row.querySelector('[data-field="duration"]').value),
+      reminder:row.querySelector('[data-field="reminder"]').checked
+    }));
+  }
+  function updateScheduleWarning(){
+    const rows=readScheduleRows();
+    const targets=rows.filter(p=>p.selected && p.target).map(p=>p.target);
+    const others=scheduleExisting.filter(t=>!targets.some(x=>x.id===t.id && x.date===t.date));
+    const conflicts=scheduleOverlaps(rows.filter(p=>p.date && p.time && Number.isFinite(p.duration)),others);
+    $('#scheduleWarning').textContent=conflicts.size ? 'يوجد تداخل محتمل في المواعيد. المدة الافتراضية للمهام القديمة 30 دقيقة.' : '';
+    $('#overlapOption').style.display=conflicts.size ? '' : 'none';
+    $('#scheduleSave').disabled=scheduleSaving || !rows.some(p=>p.selected) || (conflicts.size>0 && !$('#allowOverlap').checked);
+  }
+  async function refreshScheduleExisting(){
+    const version=++scheduleRefresh;
+    const existing=await loadScheduleExisting(readScheduleRows());
+    if(version!==scheduleRefresh) return;
+    scheduleExisting=existing;updateScheduleWarning();
+  }
+  async function showSchedulePreview(items){
+    clearSchedulePreview();
+    pendingSchedule=items;
+    scheduleExisting=await loadScheduleExisting(items);
+    const box=$('#scheduleRows');
+    items.forEach(p=>{
+      const row=document.createElement('div');
+      row.className='schedule-row';
+      const fields=[
+        ['selected',p.target ? 'تعديل مهمة محفوظة' : 'اختيار مهمة','checkbox',p.task,p.selected!==false],
+        ['task','المهمة','text',p.task],
+        ['date','التاريخ','date',p.date],
+        ['time','الوقت','time',p.time],
+        ['duration','المدة بالدقائق','number',p.duration],
+        ['cat','التصنيف','select',p.cat],
+        ['reminder','تذكير','checkbox','',p.reminder]
+      ];
+      fields.forEach(([key,label,type,value,checked])=>{
+        const wrap=document.createElement('label'), caption=document.createElement('span');
+        caption.textContent=label;wrap.append(caption);
+        const input=document.createElement(type==='select' ? 'select' : 'input');
+        input.dataset.field=key;
+        if(type==='select'){
+          CATEGORIES.forEach(c=>{const opt=document.createElement('option');opt.value=c.id;opt.textContent=c.label;input.append(opt);});
+        }else{input.type=type;}
+        if(type==='checkbox') input.checked=!!checked;
+        else input.value=value;
+        if(key==='duration'){input.min='5';input.max='240';input.step='1';}
+        if(key==='task') input.maxLength=160;
+        if(key==='date') input.min=todayKey();
+        wrap.append(input);row.append(wrap);
+      });
+      box.append(row);
+    });
+    $('#schedulePreview').style.display='';
+    updateScheduleWarning();
+  }
+  async function saveSchedulePreview(){
+    if(scheduleSaving) return;
+    scheduleSaving=true;$('#scheduleSave').disabled=true;
+    try{
+      const rows=readScheduleRows().filter(p=>p.selected);
+      if(!rows.length) throw new Error('اختر مهمة واحدة على الأقل.');
+      const now=new Date(),todayDate=todayKey(now);
+      for(const p of rows){
+        const d=new Date(p.date+'T00:00:00');
+        if(!p.task || !p.date || isNaN(d.getTime()) || todayKey(d)!==p.date || p.date<todayDate ||
+          (p.time && new Date(p.date+'T'+p.time+':00')<=now) ||
+          !Number.isInteger(p.duration) || p.duration<5 || p.duration>240 ||
+          (p.reminder && !p.time)) throw new Error('راجع النص والتاريخ والوقت والمدة.');
+      }
+      const targets=rows.filter(p=>p.target).map(p=>p.target);
+      const existing=await loadScheduleExisting(rows);
+      for(const target of targets){
+        if(!existing.some(t=>t.id===target.id && t.date===target.date))
+          throw new Error('المهمة المراد تعديلها لم تعد موجودة. أعد طلب التعديل.');
+      }
+      const others=existing.filter(t=>!targets.some(x=>x.id===t.id && x.date===t.date));
+      if(scheduleOverlaps(rows,others).size && !$('#allowOverlap').checked) throw new Error('راجع تداخل المواعيد أولًا.');
+      if(rows.some(p=>p.reminder) && !await requestNotifPermission()) throw new Error('فعّل إذن الإشعارات أو ألغِ التذكير.');
+      const dates=new Set(rows.map(p=>p.date));
+      targets.forEach(t=>dates.add(t.date));
+      const lists=new Map();
+      for(const date of dates){
+        const list=date===todayDate ? tasks : (await storeGet('tasks:'+date)) || [];
+        lists.set(date,[...list]);
+      }
+      const saved=[];
+      rows.forEach((p,i)=>{
+        let original={};
+        if(p.target){
+          const list=lists.get(p.target.date);
+          const index=list.findIndex(t=>t.id===p.target.id);
+          if(index<0) throw new Error('تعذّر العثور على المهمة.');
+          original=list.splice(index,1)[0];
+          clearReminder(original);
+        }
+        const task={...original,id:original.id || 'ai'+Date.now()+'_'+i,text:p.task,cat:p.cat,time:p.time,
+          duration:p.duration,reminder:!!p.time && p.reminder,priority:!!original.priority,done:!!original.done};
+        lists.get(p.date).push(task);saved.push({date:p.date,task,updated:!!p.target});
+      });
+      for(const [date,list] of lists){
+        await storeSet('tasks:'+date,list);
+        const check=await storeGet('tasks:'+date);
+        if(!Array.isArray(check) || JSON.stringify(check)!==JSON.stringify(list))
+          throw new Error('تعذّر التحقق من الحفظ. راجع جدولك قبل إعادة المحاولة.');
+        if(date===todayDate) tasks=list;
+      }
+      saved.filter(s=>s.date===todayDate && s.task.reminder).forEach(s=>scheduleReminder(s.task));
+      const last=saved[saved.length-1];
+      lastScheduleTarget={id:last.task.id,date:last.date};scheduleFocus=true;
+      renderTasks();updateProgress();renderWeekStrip();renderCalendarList();
+      clearSchedulePreview();
+      const message=saved.map(s=>(s.updated ? 'عُدّلت' : 'أُضيفت')+' «'+s.task.text+'» '+s.date+(s.task.time ? ' '+s.task.time : '')).join('\n');
+      assistHistory.push({role:'assistant',content:message});renderThread();
+      toast('تم حفظ التغييرات والتحقق منها');
+    }catch(e){$('#scheduleWarning').textContent=e.message || 'تعذّر حفظ المهام.';}
+    finally{scheduleSaving=false;if(pendingSchedule.length) updateScheduleWarning();}
+  }
+  let lastScheduleTarget = null, scheduleFocus = false;
+  function claimsScheduleChange(text){
+    const t=normalizeIntent(text);
+    return /(اضفت|ضفت|عدلت|جدولت|سجلت|حفظت|غيرت|تمت الاضافه|تم التعديل|تمت الجدوله|تم حفظ|تمت اضافه).{0,55}(مهم|جدول|موعد|تذكير|جلس|لك|اسمها|فيزيولوج|زولوج)/.test(t);
+  }
+  function normalizeIntent(text){
+    return String(text).toLowerCase().replace(/[أإآ]/g,'ا').replace(/[ى]/g,'ي')
+      .replace(/[\u064B-\u065F\u0670ـ]/g,'').replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
+  }
+  function scheduleIntent(text,hasTarget){
+    const q=normalizeIntent(text);
+    const add=/(اضف|ضيف|اضيف|سجل|جدول|ذكرني|ذكريني|حط|احجز|رتب|انشئ|اعمل).{0,45}(مهم|جدول|موعد|تذكير|جلس|دراس|بعد|ساع|غدا|اليوم)/.test(q)
+      || /(?:add|schedule|remind me).{0,40}(?:task|calendar|tomorrow|minute|hour|remind)/.test(q);
+    const edit=/(عدل|تعديل|غير|بدل|صحح|تصحيح|انقل|اجل|احذف|ليس|ليست|مش |قصدي|اعني|بل |بدلا|بدل من)/.test(q);
+    const canEdit=hasTarget || /(مهم|جدول|موعد|تذكير)/.test(q);
+    return {add,edit:edit && canEdit,requested:add || (edit && canEdit)};
+  }
+  function relativeScheduleTime(text,now){
+    const q=normalizeIntent(text);
+    const match=q.match(/بعد\s*(\d+)\s*(دقيق[ةه]|دقائق|ساع[ةه]|ساعات)/);
+    const minutes=match ? Number(match[1])*(match[2].startsWith('ساع') ? 60 : 1) :
+      /بعد\s*(نص|نصف)\s*ساع[ةه]/.test(q) ? 30 : 0;
+    if(!minutes || minutes>10080) return null;
+    const d=new Date(Math.ceil(now.getTime()/60000)*60000+minutes*60000);
+    return {date:todayKey(d),time:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+  }
+  function resolveScheduleOperations(raw, references, now=new Date(), requireUpdate=false, userText=''){
+    const cleaned=String(raw).replace(/^\s*```(?:json)?\s*/i,'').replace(/\s*```\s*$/,'').trim();
+    const data=JSON.parse(cleaned);
+    if(data.clarify) return {clarify:String(data.clarify).slice(0,300)};
+    const ops=data.operations;
+    if(!Array.isArray(ops) || !ops.length || ops.length>12) throw new Error('لم أفهم التعديل المطلوب.');
+    if(requireUpdate && ops.some(op=>op.action!=='update')) throw new Error('حدد المهمة التي تريد تعديلها.');
+    const result=[];
+    for(const op of ops){
+      if(!['create','update'].includes(op.action)) throw new Error('إجراء غير صالح.');
+      const ref=op.action==='update' ? references.find(r=>r.ref===op.target) : null;
+      if(op.action==='update' && !ref) throw new Error('لم أجد المهمة المقصودة. حدد اسمها وموعدها.');
+      const base=ref ? ref.item : {};
+      const item={task:op.task ?? base.task,date:op.date ?? base.date,
+        time:op.time===undefined ? base.time : op.time,
+        category:op.category || base.cat,duration:op.duration || base.duration};
+      const relative=ops.length===1 ? relativeScheduleTime(userText,now) : null;
+      if(relative) Object.assign(item,relative);
+      const validated=parseScheduleProposal(JSON.stringify({tasks:[item]}),now)[0];
+      validated.reminder=op.reminder===undefined ? (ref ? !!base.reminder && !!validated.time : !!validated.time) : !!op.reminder && !!validated.time;
+      if(ref?.kind==='saved') validated.target={id:ref.item.id,date:ref.item.date};
+      if(ref?.kind==='pending') validated.pendingIndex=ref.index;
+      if(result.some(p=>p.pendingIndex!==undefined && p.pendingIndex===validated.pendingIndex ||
+        p.target && validated.target && p.target.id===validated.target.id && p.target.date===validated.target.date))
+        throw new Error('تكرر تعديل المهمة نفسها.');
+      result.push(validated);
+    }
+    return {items:result};
+  }
+  async function scheduleReferences(now){
+    const refs=[];
+    const pending=pendingSchedule.length ? readScheduleRows() : [];
+    pending.forEach((p,i)=>refs.push({ref:'P'+(i+1),kind:'pending',index:i,item:p}));
+    const dates=new Set();
+    for(let i=0;i<14;i++){const d=new Date(now);d.setDate(d.getDate()+i);dates.add(todayKey(d));}
+    if(lastScheduleTarget) dates.add(lastScheduleTarget.date);
+    let n=0;
+    for(const date of dates){
+      const list=date===todayKey() ? tasks : (await storeGet('tasks:'+date)) || [];
+      for(const t of list){
+        if(t.done || !t.id) continue;
+        refs.push({ref:'S'+(++n),kind:'saved',item:{...t,task:t.text,date}});
+      }
+    }
+    return {refs,pending};
+  }
+  async function handleScheduleConversation(q,mode='reminder'){
+    assistantBusy=true;
+    $('#assistLoading').classList.add('show');$('#assistError').classList.remove('show');
+    $('#assistSend').disabled=true;$('#assistActions').style.display='none';
+    assistHistory.push({role:'user',content:q});renderThread();$('#assistInput').value='';
+    try{
+      const now=new Date(),{refs,pending}=await scheduleReferences(now);
+      const intent=scheduleIntent(q,refs.length>0 && (pending.length>0 || !!lastScheduleTarget));
+      const context=refs.map(r=>({ref:r.ref,task:r.item.task,date:r.item.date,time:r.item.time,
+        category:r.item.cat,duration:r.item.duration || 30,reminder:!!r.item.reminder}));
+      const last=lastScheduleTarget ? refs.find(r=>r.kind==='saved' && r.item.id===lastScheduleTarget.id && r.item.date===lastScheduleTarget.date)?.ref : null;
+      const instruction='أنت محلل أوامر جدولة. التاريخ والوقت المحلي الآن '+todayKey(now)+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+
+        '. المهام والمقترحات الفعلية '+JSON.stringify(context)+'. آخر مهمة محفوظة '+(last||'لا يوجد')+
+        '. P مقترحات لم تحفظ و S مهام محفوظة. أنشئ أو عدل حسب طلب المستخدم فقط. استخدم المرجع الصحيح عند التعديل. '+
+        'إذا كان الهدف غامضًا أعد {"clarify":"سؤال توضيحي"}. وإلا أعد JSON فقط {"operations":[{"action":"create أو update","target":"مرجع عند التعديل فقط","task":"النص","date":"YYYY-MM-DD","time":null,"category":"study","duration":30,"reminder":false}]}. '+
+        'في التعديل أرسل الحقول المتغيرة فقط واحفظ بقية التفاصيل. التصنيفات work,study,exercise,rest,personal. '+
+        'احسب بعد 30 دقيقة من الوقت المحلي الحالي. لا تفترض أن اقتراحًا قد حفظ. حد أقصى 12 عملية. '+
+        (mode==='daily' ? 'اقترح خطة واقعية دون تكرار الموجود. ' : '')+
+        (intent.edit && !intent.add ? 'هذا طلب تعديل، لا تنشئ مهمة جديدة. ' : '');
+      const raw=await callProvider(q,instruction);
+      const resolved=resolveScheduleOperations(raw,refs,now,intent.edit && !intent.add,q);
+      if(resolved.clarify){
+        assistHistory.push({role:'assistant',content:resolved.clarify});renderThread();return;
+      }
+      const items=pending.map(p=>({...p}));
+      for(const p of resolved.items){
+        if(p.pendingIndex!==undefined){
+          const index=p.pendingIndex;delete p.pendingIndex;
+          items[index]={...items[index],...p};
+        }else{items.push(p);}
+      }
+      if(items.length>12) throw new Error('الحد الأقصى 12 مهمة في المعاينة.');
+      await showSchedulePreview(items);scheduleFocus=true;
+      assistHistory.push({role:'assistant',content:'جهّزت معاينة التغييرات. اضغط «حفظ المختار» لتطبيقها.'});renderThread();
+    }catch(e){
+      $('#assistError').textContent='تعذّر إعداد التغيير: '+(e.message || 'حاول مجددًا.');
+      $('#assistError').classList.add('show');
+      $('#assistInput').value=q;
+    }finally{assistantBusy=false;$('#assistLoading').classList.remove('show');$('#assistSend').disabled=false;}
+  }
+
+  $('#scheduleRows').addEventListener('input',()=>{ $('#allowOverlap').checked=false;updateScheduleWarning(); });
+  $('#scheduleRows').addEventListener('change',e=>{ if(e.target.dataset.field==='date') refreshScheduleExisting(); });
+  $('#allowOverlap').addEventListener('change',updateScheduleWarning);
+  $('#scheduleCancel').addEventListener('click',()=>{clearSchedulePreview();scheduleFocus=false;});
+  $('#scheduleSave').addEventListener('click',saveSchedulePreview);
 
   // ---------- end-of-day summary ----------
   function buildDaySummaryPrompt(){
@@ -3795,9 +4290,19 @@ ${undoneList}
 
 
   let openModalCount = 0;
+  const modalStack = [];
+  window.namouCloseModal = () => {
+    const sel = modalStack[modalStack.length - 1];
+    if(sel) closeModal(sel);
+  };
+  window.namouCloseAllModals = () => {
+    while(modalStack.length) closeModal(modalStack[modalStack.length - 1]);
+  };
   function openModal(sel){
     $(sel).classList.add('open');
     openModalCount++;
+    modalStack.push(sel);
+    if(window.NamouAndroid && window.NamouAndroid.setModalOpen) window.NamouAndroid.setModalOpen(true);
     if(openModalCount === 1){
       const scrollY = window.scrollY || window.pageYOffset || 0;
       document.body.dataset.scrollY = scrollY;
@@ -3811,7 +4316,10 @@ ${undoneList}
   function closeModal(sel){
     $(sel).classList.remove('open');
     openModalCount = Math.max(0, openModalCount-1);
+    const index = modalStack.lastIndexOf(sel);
+    if(index >= 0) modalStack.splice(index,1);
     if(openModalCount === 0){
+      if(window.NamouAndroid && window.NamouAndroid.setModalOpen) window.NamouAndroid.setModalOpen(false);
       const scrollY = parseInt(document.body.dataset.scrollY || '0', 10);
       document.body.style.position = '';
       document.body.style.top = '';
@@ -3869,8 +4377,8 @@ ${undoneList}
     $('#openTaskModal').addEventListener('click', ()=>openTaskEditor());
     $('#cancelTask').addEventListener('click', ()=>{ closeModal('#taskOverlay'); removeTaskAttachedImage(); });
     $('#saveTask').addEventListener('click', addTask);
-    $('#taskReminder').addEventListener('change', e=>{
-      if(e.target.checked) requestNotifPermission();
+    $('#taskReminder').addEventListener('change', async e=>{
+      if(e.target.checked && !await requestNotifPermission()) e.target.checked=false;
     });
     $('#taskOverlay').addEventListener('click', e=>{ if(e.target.id==='taskOverlay') closeModal('#taskOverlay'); });
     $('#taskAttachBtn').addEventListener('click', ()=>$('#taskImageInput').click());
@@ -3904,6 +4412,8 @@ ${undoneList}
 
     $('#assistTabs').querySelectorAll('.assist-tab').forEach(tab=>{
       tab.addEventListener('click', ()=>{
+        if(assistantBusy){toast('أوقف الرد أولاً');return;}
+        clearSchedulePreview();
         assistMode = tab.dataset.mode;
         $('#assistTabs').querySelectorAll('.assist-tab').forEach(t=>t.classList.remove('active'));
         tab.classList.add('active');
@@ -3912,6 +4422,10 @@ ${undoneList}
           cook:'مثال: عندي بيض وطماطم، اقترح لي وصفة عشاء',
           reminder:'مثال: ذكّرني الخميس القادم الساعة 5 مساءً بمراجعة فصل النتح',
           plan:'مثال: قسّم لي مراجعة فصل النبات إلى خطوات',
+          daily:'مثال: نظّم يومي من الرابعة إلى الثامنة مع وقت للمراجعة والراحة',
+          study:'مثال: اشرح لي درس الجهاز التنفسي',
+          quiz:'مثال: اختبرني في قواعد اللغة العربية',
+          summaryText:'ألصق النص الذي تريد تلخيصه',
           general:'اسأل أي شيء يخص يومك أو صحتك...'
         };
         $('#assistInput').placeholder = placeholders[assistMode];
@@ -3920,7 +4434,7 @@ ${undoneList}
       });
     });
     $('#assistSend').addEventListener('click', askAssistant);
-    $('#assistInput').addEventListener('keydown', e=>{ if(e.key==='Enter') askAssistant(); });
+    $('#assistInput').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.shiftKey && !e.isComposing){e.preventDefault();askAssistant();} });
     $('#assistAddTask').addEventListener('click', addAssistAsTask);
     $('#assistCopy').addEventListener('click', async ()=>{
       try{ await navigator.clipboard.writeText(lastAssistText); toast('تم نسخ الإجابة 📋'); }
