@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
     private boolean webReady;
     private boolean webModalOpen;
     private boolean webLight;
+    private boolean webShadow;
     private String pendingDestination;
     private boolean[] pendingFloating;
     private WebView web;
@@ -61,7 +62,7 @@ public class MainActivity extends Activity {
             handler.postDelayed(this, 1000);
         }
     };
-    ThemePalette colors() { return ThemePalette.of(webLight); }
+    ThemePalette colors() { return ThemePalette.of(webLight, webShadow); }
     private void applyChrome() {
         ThemePalette c = colors();
         getWindow().setStatusBarColor(c.surface);
@@ -80,6 +81,7 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         prefs().edit().putBoolean("overlayTasks", false).apply();
         webLight = prefs().getBoolean("lightTheme", false);
+        webShadow = prefs().getBoolean("shadowTheme", false);
         applyChrome();
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -157,6 +159,15 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void setLightTheme(boolean light) {
             runOnUiThread(() -> { if (webLight == light) return; webLight = light; prefs().edit().putBoolean("lightTheme", light).apply(); TaskWidget.updateAll(MainActivity.this); applyChrome(); if (root != null) renderPage(); });
+        }
+        @JavascriptInterface public void setShadowTheme(boolean shadow) {
+            runOnUiThread(() -> {
+                if (webShadow == shadow) return;
+                webShadow = shadow;
+                prefs().edit().putBoolean("shadowTheme", shadow).apply();
+                applyChrome();
+                if (root != null) renderPage();
+            });
         }
         @JavascriptInterface public void syncTasks(String date, String json) {
             Reminders.syncTasks(getApplicationContext(), date, json);

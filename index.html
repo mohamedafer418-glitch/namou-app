@@ -790,6 +790,117 @@
   .schedule-row input[type="checkbox"]{width:20px;height:20px;accent-color:var(--primary)}
   #scheduleWarning{color:var(--text-muted);font-size:13px;margin:8px 0}
   .assist-tab[data-mode="daily"].active,.assist-tab[data-mode="study"].active,.assist-tab[data-mode="quiz"].active,.assist-tab[data-mode="summaryText"].active{background:var(--primary)}
+  :root.shadow-theme{
+    --bg:#090d1d;--surface:#11182d;--surface-2:#1b2643;--line:#344264;
+    --text:#e7edff;--text-muted:#a0afd0;--primary:#87caff;
+    --primary-dim:rgba(135,202,255,.16);--violet:#a89bff;
+  }
+  :root.shadow-theme[data-theme="light"]{
+    --bg:#edf1ff;--surface:#fafbff;--surface-2:#e0e7fb;--line:#cad5ee;
+    --text:#172242;--text-muted:#495b80;--primary:#2851a3;
+    --primary-dim:rgba(40,81,163,.13);--violet:#5946a0;
+  }
+  .shadow-theme body{background:radial-gradient(ellipse at 50% -5%,rgba(95,94,224,.18),transparent 55%),var(--bg)}
+  .shadow-theme header{background:var(--surface);border-bottom-color:var(--line)}
+  .shadow-theme .panel,.shadow-theme .hero:not(.shadow-mode){border-color:var(--line)}
+  .hero.shadow-mode{
+    display:grid;grid-template-columns:minmax(160px, .8fr) minmax(0,1.2fr);gap:18px;
+    padding:16px;background:linear-gradient(125deg,#10172d,#151a35 60%,#101626);
+    border:1px solid #435783;color:#e7edff;overflow:hidden;
+    box-shadow:inset 0 0 28px rgba(72,83,197,.12);
+  }
+  .hero.shadow-mode::before{background:radial-gradient(ellipse at 18% 50%,rgba(95,83,235,.23),transparent 55%)}
+  .hero.shadow-mode .plant-wrap{
+    position:relative;inset:auto;width:100%;height:clamp(180px,24vw,245px);
+    min-width:0;transform:none;overflow:hidden;border-radius:12px;
+  }
+  .hero.shadow-mode .shadow-wrap{
+    position:relative;isolation:isolate;overflow:hidden;border-radius:12px;
+    background:radial-gradient(ellipse at 50% 78%,#38327c 0%,#171d43 38%,#0c142c 78%);
+    border:1px solid #5364a0;
+  }
+  .hero.shadow-mode .shadow-wrap::before{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+    background:repeating-linear-gradient(0deg,transparent 0 4px,rgba(129,154,255,.045) 5px 6px);
+  }
+  .hero.shadow-mode .shadow-wrap::after{
+    content:"";position:absolute;inset:7px;pointer-events:none;z-index:3;
+    background:linear-gradient(#8acbff,#8acbff) left top/19px 2px no-repeat,
+      linear-gradient(#8acbff,#8acbff) left top/2px 19px no-repeat,
+      linear-gradient(#8acbff,#8acbff) right bottom/19px 2px no-repeat,
+      linear-gradient(#8acbff,#8acbff) right bottom/2px 19px no-repeat;
+    opacity:.8;
+  }
+  .shadow-wrap .sentinel-scene{display:block;width:100%;height:100%;position:absolute;inset:0}
+  .shadow-wrap .sentinel-figure{transform-origin:160px 180px;animation:sentinelHover 4s ease-in-out infinite}
+  .shadow-wrap .shadow-halo{transform-origin:160px 106px;animation:shadowHalo 3.5s ease-in-out infinite}
+  .shadow-wrap .shadow-mist{animation:shadowMist 5s ease-in-out infinite}
+  .shadow-wrap .shadow-embers{animation:shadowEmbers 3.4s ease-in-out infinite}
+  .shadow-wrap .sentinel-eyes,.shadow-wrap .shadow-core{animation:shadowPulse 2.8s ease-in-out infinite;filter:drop-shadow(0 0 4px #78cfff)}
+  .shadow-wrap .shadow-sigil{transform-origin:160px 191px;animation:shadowSigil 4s ease-in-out infinite}
+  .shadow-wrap .selected-shadow-art{
+    position:absolute;z-index:1;left:20%;top:4%;width:60%;height:82%;object-fit:contain;
+    filter:drop-shadow(0 0 10px rgba(121,119,255,.65));animation:artHover 4s ease-in-out infinite;
+  }
+  .shadow-wrap .selected-shadow-art[hidden]{display:none}
+  .shadow-wrap.has-selected .sentinel-figure{display:none}
+  .shadow-wrap .shadow-sigil,.shadow-wrap .shadow-halo,.shadow-wrap .shadow-mist{pointer-events:none}
+  .shadow-wrap.tier-2 .sentinel-figure,.shadow-wrap.tier-3 .sentinel-figure,.shadow-wrap.tier-4 .sentinel-figure{
+    filter:drop-shadow(0 0 5px var(--rank-color,#87caff));
+  }
+  .shadow-wrap.awakened .sentinel-figure,.shadow-wrap.awakened .selected-shadow-art{animation:shadowAwaken .85s ease-out}
+  .shadow-system{display:none}
+  .shadow-mode .shadow-system{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    padding:9px 11px;margin:10px 0;border:1px solid #405b89;border-radius:7px;
+    background:rgba(31,46,81,.65);color:#d6e8ff;
+  }
+  .shadow-system small{display:block;color:#9bb9e7;font-size:11px;letter-spacing:.04em}
+  .shadow-system strong{display:block;font-size:14px}
+  .shadow-system button{border:1px solid #638ac0;color:#c5e7ff;padding:6px 10px;border-radius:6px;font-size:12px}
+  .shadow-system button:active{background:#31496c}
+  .shadow-mode .hero-date,.shadow-mode .hero-progress-label{color:#aebee1}
+  .shadow-mode .hero-progress-track{background:#263456}
+  .shadow-mode .hero-progress-fill{background:linear-gradient(90deg,#8372ff,#87caff)}
+  .shadow-mode .theme-switch-btn.active{border-color:#87caff;color:#d9efff;background:#263a60}
+  .shadow-mode .shop-btn,.shadow-mode .theme-switch-btn{color:#c5d7f4;border-color:#3a4c71}
+  @keyframes sentinelHover{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  @keyframes artHover{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  @keyframes shadowHalo{0%,100%{opacity:.72}50%{opacity:1}}
+  @keyframes shadowMist{0%,100%{transform:translateX(-3px);opacity:.65}50%{transform:translateX(4px);opacity:1}}
+  @keyframes shadowEmbers{0%,100%{transform:translateY(2px);opacity:.4}50%{transform:translateY(-5px);opacity:1}}
+  @keyframes shadowPulse{0%,100%{opacity:.75}50%{opacity:1}}
+  @keyframes shadowSigil{0%,100%{opacity:.65;transform:scaleX(.97)}50%{opacity:1;transform:scaleX(1.03)}}
+  @keyframes shadowAwaken{0%{filter:brightness(1)}35%{filter:brightness(1.8) drop-shadow(0 0 10px #8bcaff)}100%{filter:brightness(1)}}
+  @media(max-width:600px){
+    .hero.shadow-mode{display:block;padding:12px}
+    .hero.shadow-mode .plant-wrap,.android-app .hero.shadow-mode .plant-wrap{
+      position:relative;inset:auto;width:100%;height:190px;margin-bottom:12px;
+    }
+    .shadow-mode .hero-date,.shadow-mode .hero-title,.android-app .shadow-mode .hero-date,.android-app .shadow-mode .hero-title{padding-left:0}
+    .shadow-mode .plant-bubble{display:none}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .shadow-wrap .sentinel-figure,.shadow-wrap .selected-shadow-art,.shadow-wrap .shadow-halo,
+    .shadow-wrap .shadow-mist,.shadow-wrap .shadow-embers,.shadow-wrap .sentinel-eyes,
+    .shadow-wrap .shadow-core,.shadow-wrap .shadow-sigil,.shadow-wrap.awakened .sentinel-figure,
+    .shadow-wrap.awakened .selected-shadow-art,.surge-ring.fire{animation:none!important}
+  }
+
+
+  .shadow-wrap .shadow-vapor{transform-origin:160px 170px;animation:vaporFlow 4.8s ease-in-out infinite}
+  .shadow-wrap .shadow-halo{filter:brightness(calc(1 + var(--shadow-power,0) * .35))}
+  @keyframes vaporFlow{0%,100%{opacity:.65;transform:scaleX(.98) translateY(1px)}50%{opacity:1;transform:scaleX(1.025) translateY(-3px)}}
+  @media(prefers-reduced-motion:reduce){.shadow-wrap .shadow-vapor{animation:none!important}}
+
+  .hero.shadow-mode .shop-btn,.hero.shadow-mode .theme-switch-btn{
+    background:#1b2947;color:#c5d7f4;border-color:#435783;
+  }
+  .hero.shadow-mode .theme-switch-btn.active{background:#263a60;color:#d9efff;border-color:#87caff}
+  .hero.shadow-mode .week-dot{background:#1b2947;color:#aebee1;border-color:#435783}
+  .hero.shadow-mode .week-dot.today{border-color:#87caff;color:#d9efff}
+  .hero.shadow-mode .skin-options,.hero.shadow-mode .skin-options summary{color:#aebee1}
+  .hero.shadow-mode .hero-progress-track{border-color:#435783}
 </style>
 </head>
 <body>
@@ -889,93 +1000,98 @@
       </svg>
       <div class="shadow-wrap" id="shadowWrap">
         <div class="surge-ring" id="surgeRing"></div>
-        <svg viewBox="0 0 200 170" style="overflow:visible">
-          <defs>
-            <linearGradient id="sg_bodyG" x1="0.5" y1="0" x2="0.5" y2="1">
-              <stop offset="0%" stop-color="#1c1530"/>
-              <stop offset="100%" stop-color="#050308"/>
-            </linearGradient>
-            <radialGradient id="sg_auraG" cx="50%" cy="42%" r="55%">
-              <stop offset="0%" stop-color="var(--rank-aura,#4B3A73)" stop-opacity="0.45"/>
-              <stop offset="100%" stop-color="var(--rank-aura,#4B3A73)" stop-opacity="0"/>
-            </radialGradient>
-          </defs>
-
-          <!-- ground shadow -->
-          <ellipse cx="100" cy="160" rx="46" ry="7" fill="#000" opacity="0.5"/>
-
-          <!-- aura halo -->
-          <circle class="shadow-glow" id="shadowAura" cx="100" cy="85" r="78" fill="url(#sg_auraG)"/>
-
-          <!-- rank 4 only: wing flares behind body -->
-          <g id="rankWings" class="rank-acc rank-acc-4">
-            <path d="M78,72 C50,68 26,80 14,104 C34,100 54,98 74,102Z" fill="var(--rank-color,#E8B04B)" opacity="0.16"/>
-            <path d="M122,72 C150,68 174,80 186,104 C166,100 146,98 126,102Z" fill="var(--rank-color,#E8B04B)" opacity="0.16"/>
-          </g>
-
-          <!-- cloak silhouette: one smooth bold shape (hood + shoulders + robe) -->
-          <path id="shadowBody"
-                d="M100,32
-                   C 84,32 74,44 73,58
-                   C 55,66 44,86 42,158
-                   L 158,158
-                   C 156,86 145,66 127,58
-                   C 126,44 116,32 100,32 Z"
-                fill="url(#sg_bodyG)"
-                stroke="var(--rank-color,#A78BC9)" stroke-width="1.6" stroke-opacity="0.85"/>
-
-          <!-- center rim-light seam -->
-          <path d="M100,58 L100,150" fill="none" stroke="var(--rank-color,#A78BC9)" stroke-width="0.8" stroke-opacity="0.3"/>
-
-          <!-- chest emblem -->
-          <g class="shadow-glow">
-            <path d="M100,86 L103,94 L112,94 L105,99.5 L108,108 L100,102.5 L92,108 L95,99.5 L88,94 L97,94Z"
-                  fill="none" stroke="var(--rank-color,#C9B4EA)" stroke-width="1.4"/>
-          </g>
-
-          <!-- rank 2+: shoulder spikes -->
-          <g id="rankSpikes" class="rank-acc rank-acc-2">
-            <path d="M60,60 L46,44 L52,66Z" fill="var(--rank-color,#A78BC9)" opacity="0.85"/>
-            <path d="M140,60 L154,44 L148,66Z" fill="var(--rank-color,#A78BC9)" opacity="0.85"/>
-          </g>
-
-          <!-- rank 3+: head crest -->
-          <g id="rankCrest" class="rank-acc rank-acc-3">
-            <path d="M100,20 L104,34 L96,34Z" fill="var(--rank-color,#A78BC9)" opacity="0.9"/>
-          </g>
-
-          <!-- hood shading -->
-          <path d="M100,34 C87,34 78,44 77,56 C77,66 87,74 100,74 C113,74 123,66 123,56 C122,44 113,34 100,34Z"
-                fill="#0a0714" stroke="var(--rank-color,#A78BC9)" stroke-width="1.2" stroke-opacity="0.6"/>
-
-          <!-- glowing eyes -->
-          <g class="shadow-glow" id="shadowEyes">
-            <ellipse cx="90" cy="55" rx="6.5" ry="3.6" fill="var(--rank-color,#A78BC9)"/>
-            <ellipse cx="110" cy="55" rx="6.5" ry="3.6" fill="var(--rank-color,#A78BC9)"/>
-            <ellipse cx="91.5" cy="54" rx="1.6" ry="1" fill="#fff" opacity="0.9"/>
-            <ellipse cx="111.5" cy="54" rx="1.6" ry="1" fill="#fff" opacity="0.9"/>
-          </g>
-
-          <!-- rank 4 only: crown -->
-          <g id="rankCrown" class="rank-acc rank-acc-4">
-            <path d="M82,24 L88,36 L94,22 L100,36 L106,22 L112,36 L118,24"
-                  fill="none" stroke="var(--rank-color,#E8B04B)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="100" cy="18" r="2.6" fill="var(--rank-color,#E8B04B)"/>
-          </g>
-
-          <!-- floating particles -->
-          <g class="shadow-glow" opacity="0.7">
-            <circle cx="40" cy="70" r="1.6" fill="var(--rank-color,#A78BC9)"/>
-            <circle cx="162" cy="76" r="1.4" fill="var(--rank-color,#A78BC9)"/>
-            <circle cx="34" cy="110" r="1.3" fill="var(--rank-color,#A78BC9)"/>
-            <circle cx="168" cy="112" r="1.5" fill="var(--rank-color,#A78BC9)"/>
-          </g>
-        </svg>
+        <svg class="sentinel-scene" viewBox="0 0 320 218" role="img" aria-label="حارس الظل" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="sgMist"><stop stop-color="#765cff" stop-opacity=".55"/><stop offset=".58" stop-color="#4234ac" stop-opacity=".18"/><stop offset="1" stop-color="#161037" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sgCape" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#302453"/><stop offset=".48" stop-color="#100e26"/><stop offset="1" stop-color="#050711"/></linearGradient>
+    <linearGradient id="sgArmor" x1="0" y1="0" x2="1" y2=".8"><stop stop-color="#7066aa"/><stop offset=".17" stop-color="#302951"/><stop offset=".48" stop-color="#15172f"/><stop offset=".75" stop-color="#252043"/><stop offset="1" stop-color="#090b1b"/></linearGradient>
+    <linearGradient id="sgEdge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d5f6ff"/><stop offset=".35" stop-color="#83baff"/><stop offset=".7" stop-color="#765ce9"/><stop offset="1" stop-color="#30255d"/></linearGradient>
+    <linearGradient id="sgFace" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1c2545"/><stop offset="1" stop-color="#050816"/></linearGradient>
+    <radialGradient id="sgFloor"><stop stop-color="#8879ff" stop-opacity=".65"/><stop offset="1" stop-color="#3930a1" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sgVapor" x1="0" y1="1" x2=".7" y2="0"><stop stop-color="#20165c" stop-opacity=".1"/><stop offset=".45" stop-color="#6f58e9" stop-opacity=".55"/><stop offset="1" stop-color="#93caff" stop-opacity="0"/></linearGradient>
+    <filter id="sgEyeGlow" x="-60%" y="-120%" width="220%" height="340%"><feGaussianBlur stdDeviation="2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <ellipse cx="160" cy="106" rx="140" ry="107" fill="url(#sgMist)" id="shadowAura" class="shadow-halo"/>
+  <g class="shadow-mist" fill="none" stroke="#8175ff" stroke-linecap="round">
+    <path d="M20 157 Q51 143 84 158 T151 158" stroke-width="2" opacity=".25"/>
+    <path d="M170 171 Q211 146 244 157 T304 145" stroke-width="2.5" opacity=".23"/>
+    <path d="M43 123 Q63 110 56 94 T77 67" stroke-width="1.4" opacity=".22"/>
+    <path d="M265 123 Q244 108 262 91 T249 61" stroke-width="1.4" opacity=".2"/>
+  </g>
+  <ellipse cx="160" cy="193" rx="112" ry="19" fill="url(#sgFloor)"/>
+  <g class="shadow-sigil" fill="none" stroke="#8a86ff">
+    <ellipse cx="160" cy="191" rx="82" ry="12" stroke-width="1.4" opacity=".8"/>
+    <ellipse cx="160" cy="191" rx="65" ry="8" stroke-width=".8" opacity=".55"/>
+    <path d="M78 191h14m136 0h14M115 181l8 4m74 12 8 4m-90 0 8-4m74-12 8-4" stroke-width="1.7"/>
+  </g>
+  <g class="shadow-vapor" fill="url(#sgVapor)">
+    <path d="M105 174 Q72 158 83 131 Q91 112 76 96 Q68 83 79 65 Q77 84 92 96 Q109 110 100 132 Q93 150 116 162Z"/>
+    <path d="M215 174 Q248 158 237 131 Q229 112 244 96 Q252 83 241 65 Q243 84 228 96 Q211 110 220 132 Q227 150 204 162Z"/>
+    <path d="M112 117 Q95 91 107 75 Q118 61 111 42 Q128 59 117 79 Q107 96 123 109Z M208 117 Q225 91 213 75 Q202 61 209 42 Q192 59 203 79 Q213 96 197 109Z"/>
+  </g>
+  <g id="sentinelFigure" class="sentinel-figure" stroke-linejoin="round">
+    <path d="M135 57 Q108 65 101 86 L88 128 72 174 Q96 166 111 180 L125 172 143 187 160 177 178 187 196 172 210 180 Q225 166 248 174 L232 128 219 86 Q211 65 185 57Z"
+      fill="url(#sgCape)" stroke="#524783" stroke-width="1.4"/>
+    <path d="M126 74 Q110 105 98 165 L113 150 126 106 M194 74 Q210 105 222 165 L207 150 194 106"
+      fill="none" stroke="#7563bd" stroke-width="2" opacity=".55"/>
+    <path d="M119 95 L107 148 116 140 127 117 M201 95 L213 148 204 140 193 117"
+      fill="#252044" stroke="#4a4279" stroke-width="1"/>
+    <path d="M135 128 L126 165 132 183 147 183 156 151 160 132 164 151 173 183 188 183 194 165 185 128Z"
+      fill="url(#sgArmor)" stroke="#504774" stroke-width="1.5"/>
+    <path d="M128 159l14-5 9 7-6 18-13 2z M192 159l-14-5-9 7 6 18 13 2z"
+      fill="url(#sgFace)" stroke="url(#sgEdge)" stroke-width="1.5"/>
+    <path d="M135 178l-8 8q9 5 24 0l-4-8z M185 178l8 8q-9 5-24 0l4-8z"
+      fill="#101327" stroke="#6e65a4" stroke-width="1.4"/>
+    <path d="M118 79 L105 103 103 129 111 138 122 132 130 105 138 86Z M202 79 L215 103 217 129 209 138 198 132 190 105 182 86Z"
+      fill="url(#sgArmor)" stroke="#635a94" stroke-width="1.5"/>
+    <path d="M104 118l16-5 3 8-6 16-11 2-5-8z M216 118l-16-5-3 8 6 16 11 2 5-8z"
+      fill="url(#sgFace)" stroke="url(#sgEdge)" stroke-width="1.3"/>
+    <path d="M108 136l-1 9 6 5 8-6 0-11z M212 136l1 9-6 5-8-6 0-11z"
+      fill="#17172e" stroke="#594b8b" stroke-width="1.2"/>
+    <path id="shadowBody" d="M130 65 Q160 52 190 65 L201 83 189 117 183 140 160 151 137 140 131 117 119 83Z"
+      fill="url(#sgArmor)" stroke="url(#sgEdge)" stroke-width="1.8"/>
+    <path d="M132 74l28 13 28-13-6 19-22 11-22-11z M139 98l21 10 21-10-5 15-16 9-16-9z M144 117l16 8 16-8-4 15-12 9-12-9z"
+      fill="url(#sgFace)" stroke="#7169ad" stroke-width="1.2"/>
+    <path d="M160 87l-5 8 5 10 5-10z" fill="#a5d7ff" stroke="#7e79ff" stroke-width="1.2" class="shadow-core"/>
+    <g id="rankSpikes">
+      <path d="M120 82l-14-12 5 18z M200 82l14-12-5 18z" fill="url(#sgArmor)" stroke="url(#sgEdge)" stroke-width="1.5"/>
+    </g>
+    <path d="M126 67l-16 4-8 13 19 8 16-12z M194 67l16 4 8 13-19 8-16-12z"
+      fill="url(#sgArmor)" stroke="url(#sgEdge)" stroke-width="1.8"/>
+    <path d="M105 83l15 4 13-9 M215 83l-15 4-13-9" fill="none" stroke="#94a8ef" stroke-width="1.1" opacity=".8"/>
+    <path d="M143 55l-3 14 20 13 20-13-3-14z" fill="#111329" stroke="#6861a0" stroke-width="1.4"/>
+    <path d="M160 20 Q143 23 135 39 L131 58 141 69 160 77 179 69 189 58 185 39 Q177 23 160 20Z"
+      fill="url(#sgArmor)" stroke="url(#sgEdge)" stroke-width="2"/>
+    <path d="M160 25l-18 17-5 15 11 9 12 6 12-6 11-9-5-15z"
+      fill="url(#sgFace)" stroke="#60568f" stroke-width="1.4"/>
+    <path d="M141 45l19-10 19 10-7-1-12 5-12-5z" fill="#393362" stroke="#817ac4" stroke-width="1.2"/>
+    <path d="M160 26l-4 13 4 7 4-7z" fill="#7471c4" stroke="#a3c6ff" stroke-width="1"/>
+    <g id="shadowEyes" class="sentinel-eyes" filter="url(#sgEyeGlow)">
+      <path d="M142 49l14 5-4 4-9-4z M178 49l-14 5 4 4 9-4z" fill="#a4eaff"/>
+      <path d="M146 52l8 3 M174 52l-8 3" stroke="#fff" stroke-width="1.5"/>
+    </g>
+    <path d="M160 51l-5 12 5 5 5-5z" fill="#292848" stroke="#7773b6" stroke-width="1"/>
+    <path d="M143 59l8 5m26-5-8 5" stroke="#625b98" stroke-width="1.2"/>
+    <g id="rankCrest"><path d="M160 10l5 15-5 6-5-6z" fill="url(#sgArmor)" stroke="url(#sgEdge)" stroke-width="1.3"/></g>
+    <g id="rankCrown"><path d="M141 29l5-8 8 7 6-12 6 12 8-7 5 8" fill="none" stroke="#f4d68e" stroke-width="2"/></g>
+    <g id="rankWings"><path d="M106 82Q82 76 70 61l8 26 22 13 M214 82q24-6 36-21l-8 26-22 13"
+      fill="#38305e" stroke="#9a8ce7" stroke-width="1.5"/></g>
+  </g>
+  <g class="shadow-embers" fill="#b1c4ff">
+    <circle cx="94" cy="102" r="1.5"/><circle cx="220" cy="78" r="1.6"/><circle cx="77" cy="143" r="1.2"/>
+    <circle cx="239" cy="129" r="1.3"/><circle cx="113" cy="42" r="1.1"/><circle cx="207" cy="37" r="1.3"/>
+  </g>
+</svg>
+        <img id="selectedShadowArt" class="selected-shadow-art" alt="" hidden>
       </div>
     </div>
     <div class="hero-text">
       <div class="hero-date" id="heroDate"><span id="weatherIcon" class="weather-icon"></span><span>—</span></div>
       <div class="hero-title display" id="heroTitle">يومك يبدأ من هنا</div>
+      <div class="shadow-system" aria-label="نظام حديقة الظلال">
+        <div><small>نظام الظلال</small><strong id="shadowArtName">حارس الظل</strong><small id="shadowRankLabel"></small></div>
+        <div><small id="shadowPowerLabel">الطاقة ٠٪</small><button id="shadowAwaken" type="button">تنشيط الهالة</button></div>
+      </div>
       <div class="hero-progress-track"><div class="hero-progress-fill" id="progressFill"></div></div>
       <div class="hero-progress-label" id="progressLabel">لا توجد مهام بعد</div>
       <div class="week-strip" id="weekStrip"></div>
@@ -2209,7 +2325,7 @@
     $('#progressFill').style.width = pct+'%';
     $('#progressLabel').innerHTML = total
       ? `<b>${done}</b> من <b>${total}</b> مهام مكتملة`
-      : 'لا توجد مهام بعد — الحديقة تنتظر أول بذرة';
+      : activeTheme==='shadow' ? 'أضف مهمة لتبدأ طاقة الظلال' : 'لا توجد مهام بعد — الحديقة تنتظر أول بذرة';
     $('#heroTitle').textContent =
       pct === 100 && total>0 ? 'يوم مكتمل — أحسنت 🌸' :
       pct >= 60 ? 'أنت قريب جدًا، واصل' :
@@ -2801,6 +2917,9 @@
   function applyTheme_shadow(){
     const wrap = $('#plantWrap');
     const shadowWrap = $('#shadowWrap');
+    document.documentElement.classList.toggle('shadow-theme',activeTheme==='shadow');
+    wrap.closest('.hero').classList.toggle('shadow-mode',activeTheme==='shadow');
+    if(window.NamouAndroid) window.NamouAndroid.setShadowTheme(activeTheme==='shadow');
     if(activeTheme === 'shadow'){
       wrap.classList.add('shadow-active');
       shadowWrap.classList.add('show');
@@ -2818,6 +2937,7 @@
     activeTheme = mode;
     await storeSet('activeTheme', mode);
     applyTheme_shadow();
+    updateProgress();
     const total = tasks.length, done = tasks.filter(t=>t.done).length;
     const pct = total ? Math.round((done/total)*100) : 0;
     updateDiaryBubble(pct, done, total);
@@ -2827,6 +2947,8 @@
     const tier = SHADOW_RANKS.findIndex(r=>r.id===rank.id) + 1; // 1..4
     document.documentElement.style.setProperty('--rank-color', rank.color);
     document.documentElement.style.setProperty('--rank-aura', rank.aura);
+    $('#shadowRankLabel').textContent=rank.name;
+    updateShadowArt();
     const show = (id, on) => { const el = $('#'+id); if(el) el.style.display = on ? '' : 'none'; };
     show('rankSpikes', tier >= 2);
     show('rankCrest', tier >= 3);
@@ -2847,28 +2969,35 @@
     void ring.offsetWidth; // restart animation
     ring.classList.add('fire');
   }
+  function updateShadowArt(){
+    const wrap=$('#shadowWrap'), image=$('#selectedShadowArt');
+    const selected=ELITE_SOLDIERS.find(e=>e.id===shadowState.equippedElite && (collection.elites?.[e.id]||0)>0);
+    wrap.classList.toggle('has-selected',!!selected);
+    image.hidden=!selected;
+    if(selected){
+      if(image.getAttribute('src')!==selected.src) image.src=selected.src;
+      image.alt=selected.name;
+    }else{image.removeAttribute('src');image.alt='';}
+    $('#shadowArtName').textContent=selected ? selected.name : 'حارس الظل';
+  }
+  function awakenShadow(){
+    if(activeTheme!=='shadow') return;
+    const wrap=$('#shadowWrap');
+    wrap.classList.remove('awakened');void wrap.offsetWidth;wrap.classList.add('awakened');
+    fireSurgeRing();
+    clearTimeout(wrap._awakenTimer);
+    wrap._awakenTimer=setTimeout(()=>wrap.classList.remove('awakened'),900);
+    showDiaryBubble('هالة الظل نشطة');
+  }
+  $('#shadowAwaken').addEventListener('click',awakenShadow);
   function updateShadowGrowth(pct){
-    const body = $('#shadowBody');
-    if(body) body.style.opacity = (0.35 + Math.min(pct,100)/100*0.65).toFixed(2);
-    const eyes = $('#shadowEyes');
-    if(eyes){
-      const wasShown = eyes.classList.contains('show');
-      const nowShown = pct >= 15;
-      eyes.classList.toggle('show', nowShown);
-      if(nowShown && !shadowAwakened && activeTheme === 'shadow'){
-        shadowAwakened = true;
-        eyes.classList.add('awaken');
-        setTimeout(()=>eyes.classList.remove('awaken'), 1500);
-      }
-    }
-    const aura = $('#shadowAura');
-    if(aura) aura.classList.toggle('show', pct >= 55);
-    if(activeTheme === 'shadow'){
-      const step = Math.floor(pct/25);
-      if(step > lastSurgeStep && pct > 0){
-        lastSurgeStep = step;
-        fireSurgeRing();
-      }
+    const power=Math.max(0,Math.min(100,pct));
+    $('#shadowPowerLabel').textContent='الطاقة '+new Intl.NumberFormat('ar-DZ',{style:'percent',maximumFractionDigits:0}).format(power/100);
+    $('#shadowWrap').style.setProperty('--shadow-power',String(power/100));
+    if(activeTheme==='shadow'){
+      const step=Math.floor(power/25);
+      if(step>lastSurgeStep && power>0) fireSurgeRing();
+      lastSurgeStep=step;
     }
   }
   let shopTab = 'plants', shopBusy = false;
@@ -2909,6 +3038,7 @@
     } else if(shopTab==='shadow'){
       if(!isShopUnlocked()) html += '<p class="shop-note">يفتح متجر جيش الظل عند المستوى ' + SHOP_UNLOCK_LEVEL + '.</p>';
       else {
+        html += '<h4 class="shop-section-title">حارس المقدمة</h4><div class="shop-products">' + product('✦','حارس الظل','التصميم الافتراضي',shadowState.equippedElite?'تجهيز':'مُجهّز','sentinel','default',!shadowState.equippedElite) + '</div>';
         html += '<h4 class="shop-section-title">رتب جيش الظل</h4><div class="shop-products">';
         html += SHADOW_RANKS.map((r,i)=>{
           const owned = shadowState.ownedRanks.includes(r.id) || r.cost===0;
@@ -2923,7 +3053,7 @@
         html += ELITE_SOLDIERS.map(e=>{
           const owned = !!collection.elites[e.id];
           return product('<img alt="" style="width:44px;height:44px;object-fit:contain" src="' + e.src + '">',
-            e.name,owned?'في المجموعة':e.cost + ' نقطة',owned?'✓ مملوك':'شراء','elite',e.id,owned);
+            e.name,owned?'في المجموعة':e.cost + ' نقطة',shadowState.equippedElite===e.id?'مُجهّز':owned?'تجهيز':'شراء','elite',e.id,shadowState.equippedElite===e.id);
         }).join('') + '</div>';
       }
     } else {
@@ -2944,6 +3074,7 @@
     if(shopBusy) return;
     shopBusy = true;
     try{
+      if(kind==='sentinel'){ await equipShadowArt(null); return; }
       if(kind==='rank'){ await handleRankAction(id); return; }
       if(kind==='elite'){ await handleEliteBuy(id); return; }
       let item, cost = 0, bucket;
@@ -2973,11 +3104,18 @@
       toast('تم اختيار ' + item.name);
     } finally { shopBusy = false; }
   }
-    async function handleEliteBuy(eliteId){
+    async function equipShadowArt(id){
+    if(id && (!ELITE_SOLDIERS.some(e=>e.id===id) || !collection.elites?.[id])) return;
+    shadowState.equippedElite=id;
+    await storeSet('shadowArmy',shadowState);
+    updateShadowArt();renderShop();awakenShadow();
+    toast('تم تجهيز حارس المقدمة');
+  }
+  async function handleEliteBuy(eliteId){
     const elite = ELITE_SOLDIERS.find(e=>e.id===eliteId);
     if(!elite) return;
     const owned = (collection.elites[eliteId]||0) > 0;
-    if(owned) return;
+    if(owned){await equipShadowArt(eliteId);return;}
     if(window._streak.points < elite.cost){ toast('نقاطك غير كافية لهذا العنصر'); return; }
     window._streak.points -= elite.cost;
     await storeSet('streak', window._streak);
@@ -3035,6 +3173,7 @@
     }).join('');
   }
   function renderCollection(){
+    updateShadowArt();
     renderCollectGrid('plantCollectionGrid', PLANT_SPECIES, collection.plants, false);
     renderCollectGrid('soldierCollectionGrid', SOLDIER_TYPES, collection.soldiers, false);
     renderCollectGrid('eliteCollectionGrid', ELITE_SOLDIERS, collection.elites, true);
