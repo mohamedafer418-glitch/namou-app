@@ -219,6 +219,12 @@
   }
   .add-btn:hover{ background:rgba(124,197,118,0.28); }
 
+  .task-tools{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+  .task-tools input{ flex:1; min-width:130px; }
+  .task-tools select{ max-width:100%; }
+  .task-edit{ color:var(--text-muted); padding:4px; font-size:13px; }
+  .task-edit:hover{ color:var(--primary); }
+  .task-tools-count{ width:100%; color:var(--text-muted); font-size:12px; }
   /* ---------- Task list ---------- */
   .task-list{ display:flex; flex-direction:column; gap:8px; }
   .task-empty{
@@ -888,6 +894,16 @@
           إضافة مهمة
         </button>
       </div>
+      <div class="task-tools">
+        <input id="taskSearch" type="search" aria-label="البحث في المهام" placeholder="ابحث في مهام اليوم">
+        <select id="taskFilter" aria-label="تصفية المهام">
+          <option value="all">كل المهام</option>
+          <option value="pending">غير المكتملة</option>
+          <option value="done">المكتملة</option>
+          <option value="priority">الأولوية العالية</option>
+        </select>
+        <div id="taskResultCount" class="task-tools-count" aria-live="polite"></div>
+      </div>
       <div class="task-list" id="taskList"></div>
     </div>
 
@@ -1103,7 +1119,7 @@
 <!-- Task Modal -->
 <div class="overlay" id="taskOverlay">
   <div class="modal">
-    <h3 class="display">مهمة جديدة</h3>
+    <h3 class="display" id="taskModalTitle">مهمة جديدة</h3>
     <div class="field">
       <label>ما المهمة؟</label>
       <input type="text" id="taskInput" placeholder="مثال: مراجعة فصل الفيزيولوجيا النباتية" maxlength="120">
@@ -1538,6 +1554,7 @@
   let selectedCatRoutine = 'work';
   let selectedCatCal = 'work';
   let selectedRoutineDays = [0,1,2,3,4,5,6];
+  let editingTaskId = null;
   let activeFocus = null; // { taskId, endTime, intervalId }
 
   // ---------- storage helpers ----------
@@ -1805,10 +1822,23 @@
     const list = $('#taskList');
     list.innerHTML = '';
     if(tasks.length === 0){
+      $('#taskResultCount').textContent = '';
       list.innerHTML = `<div class="task-empty">لا مهام اليوم بعد — أضف أول مهمة لتبدأ نموّك 🌱</div>`;
       return;
     }
-    const sorted = [...tasks].sort((a,b)=>{
+    const query = $('#taskSearch').value.trim().toLocaleLowerCase('ar');
+    const filter = $('#taskFilter').value;
+    const visible = tasks.filter(t =>
+      (!query || String(t.text).toLocaleLowerCase('ar').includes(query)) &&
+      (filter === 'all' || (filter === 'pending' && !t.done) ||
+        (filter === 'done' && t.done) || (filter === 'priority' && t.priority))
+    );
+    $('#taskResultCount').textContent = query || filter !== 'all' ? 'عرض ' + visible.length + ' من ' + tasks.length : '';
+    if(!visible.length){
+      list.innerHTML = '<div class="task-empty">لا توجد مهام تطابق البحث أو التصفية.</div>';
+      return;
+    }
+    const sorted = [...visible].sort((a,b)=>{
       if(!!b.priority !== !!a.priority) return (b.priority?1:0) - (a.priority?1:0);
       if(!a.time && !b.time) return 0;
       if(!a.time) return 1;
@@ -1838,6 +1868,7 @@
         <button class="priority-star ${t.priority?'active':''}" data-id="${t.id}" aria-label="أولوية عالية">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 6.6L22 9l-5.5 4.7L18 21l-6-4-6 4 1.5-7.3L2 9l7.4-.4L12 2Z"/></svg>
         </button>
+        <button class="task-edit" data-id="${t.id}" aria-label="تعديل المهمة">تعديل</button>
         <button class="task-del" data-id="${t.id}" aria-label="حذف المهمة">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg>
         </button>
@@ -1846,6 +1877,7 @@
     });
     list.querySelectorAll('.check').forEach(b=>b.addEventListener('click', ()=>toggleTask(b.dataset.id)));
     list.querySelectorAll('.priority-star').forEach(b=>b.addEventListener('click', ()=>togglePriority(b.dataset.id)));
+    list.querySelectorAll('.task-edit').forEach(b=>b.addEventListener('click', ()=>openTaskEditor(b.dataset.id)));
     list.querySelectorAll('.task-del').forEach(b=>b.addEventListener('click', ()=>deleteTask(b.dataset.id)));
     list.querySelectorAll('.focus-btn').forEach(b=>b.addEventListener('click', ()=>toggleFocusTimer(b.dataset.id)));
     list.querySelectorAll('.task-thumb').forEach(img=>img.addEventListener('click', ()=>openLightbox(img.dataset.src)));
@@ -1908,6 +1940,27 @@
     updateProgress();
     renderWeekStrip();
   }
+  function openTaskEditor(id = null){
+    const task = id ? tasks.find(t=>t.id === id) : null;
+    if(id && !task) return;
+    editingTaskId = task ? task.id : null;
+    $('#taskModalTitle').textContent = task ? 'تعديل المهمة' : 'مهمة جديدة';
+    $('#saveTask').textContent = task ? 'حفظ التعديل' : 'إضافة';
+    $('#taskInput').value = task ? task.text : '';
+    $('#taskTime').value = task ? (task.time || '') : '';
+    $('#taskReminder').checked = !!(task && task.reminder);
+    $('#taskPriority').checked = !!(task && task.priority);
+    selectedCat = task ? task.cat : 'work';
+    renderCatChips();
+    removeTaskAttachedImage();
+    if(task && task.image){
+      taskAttachedImage = {dataUri: task.image};
+      $('#taskAttachThumb').src = task.image;
+      $('#taskAttachPreview').style.display = 'flex';
+      $('#taskAttachBtn').style.display = 'none';
+    }
+    openModal('#taskOverlay');
+  }
   let taskAttachedImage = null;
   function removeTaskAttachedImage(){
     taskAttachedImage = null;
@@ -1921,9 +1974,19 @@
     const time = $('#taskTime').value;
     const reminder = $('#taskReminder').checked && !!time;
     const priority = $('#taskPriority').checked;
-    const t = { id:'t'+Date.now(), text, cat:selectedCat, time, reminder, priority, done:false };
-    if(taskAttachedImage) t.image = taskAttachedImage.dataUri;
-    tasks.push(t);
+    let t = editingTaskId ? tasks.find(x=>x.id === editingTaskId) : null;
+    if(editingTaskId && !t){ toast('المهمة غير موجودة'); return; }
+    if(t){
+      clearReminder(t);
+      Object.assign(t, {text, cat:selectedCat, time, reminder, priority});
+      if(taskAttachedImage) t.image = taskAttachedImage.dataUri;
+      else delete t.image;
+    } else {
+      t = { id:'t'+Date.now(), text, cat:selectedCat, time, reminder, priority, done:false };
+      if(taskAttachedImage) t.image = taskAttachedImage.dataUri;
+      tasks.push(t);
+    }
+    editingTaskId = null;
     await storeSet(`tasks:${todayKey()}`, tasks);
     if(reminder) scheduleReminder(t);
     renderTasks();
@@ -3553,7 +3616,9 @@ ${undoneList}
 
   function bindEvents(){
     initTabNav();
-    $('#openTaskModal').addEventListener('click', ()=>openModal('#taskOverlay'));
+    $('#taskSearch').addEventListener('input', renderTasks);
+    $('#taskFilter').addEventListener('change', renderTasks);
+    $('#openTaskModal').addEventListener('click', ()=>openTaskEditor());
     $('#cancelTask').addEventListener('click', ()=>{ closeModal('#taskOverlay'); removeTaskAttachedImage(); });
     $('#saveTask').addEventListener('click', addTask);
     $('#taskReminder').addEventListener('change', e=>{
