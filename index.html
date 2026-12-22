@@ -768,6 +768,18 @@
 }
 .android-app #bottomNav{display:none!important}
 :root[data-theme="light"] .assist-tab.active{color:#fff}
+
+  .progress-chart{margin-top:18px;padding:12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-2);min-width:0}
+  .chart-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .chart-switch{display:flex;gap:5px}
+  .chart-switch button{border:1px solid var(--line);border-radius:10px;padding:6px 10px;color:var(--text);background:var(--surface)}
+  .chart-switch button[aria-pressed="true"]{background:var(--primary);color:#0B0F0D}
+  .chart-graphic{width:100%;display:block;height:auto;overflow:visible;margin-top:8px}
+  .chart-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text-muted)}
+  .chart-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:4px}
+  .chart-data{margin-top:10px;font-size:13px;color:var(--text-muted)}
+  .chart-data table{width:100%;border-collapse:collapse;text-align:center}
+  .chart-data td,.chart-data th{padding:5px;border-bottom:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -1091,7 +1103,8 @@
     <div class="assist-hint" id="assistHint">سيأخذ الاقتراح بعين الاعتبار جدولك اليوم وملفك الشخصي (إن وجد). يتطلب اتصالًا بالإنترنت.</div>
     <div class="assist-loading" id="assistLoading">
       <div class="dot-flash"><span></span><span></span><span></span></div>
-      <span>نمو يفكّر...</span>
+      <span>نمو يجهّز الرد...</span>
+      <button class="btn btn-ghost" id="assistStop" type="button" style="display:none;">إيقاف</button>
     </div>
     <div class="assist-error" id="assistError"></div>
     <div class="assist-thread" id="assistThread"></div>
@@ -1134,6 +1147,21 @@
       </div>
     </div>
     <div class="stats-grid" id="statsGrid"></div>
+    <section class="progress-chart" aria-labelledby="chartHeading">
+      <div class="chart-head">
+        <h3 id="chartHeading">تطور الإنجاز اليومي</h3>
+        <div class="chart-switch" id="chartSwitch">
+          <button type="button" data-chart="bars" aria-pressed="true">أعمدة</button>
+          <button type="button" data-chart="line" aria-pressed="false">منحنى</button>
+        </div>
+      </div>
+      <div id="chartGraphic"></div>
+      <div class="chart-legend">
+        <span><i style="background:var(--primary)"></i>مكتملة</span>
+        <span><i style="background:var(--text-muted)"></i>إجمالي المهام</span>
+      </div>
+      <details class="chart-data"><summary>عرض الأرقام اليومية</summary><div id="chartTable"></div></details>
+    </section>
   </div>
 
   <!-- GARDEN ARCHIVE -->
@@ -1408,6 +1436,11 @@
     </div>
     <div class="field" id="geminiKeyField" style="display:none;">
       <input type="password" id="profGeminiKey" placeholder="مفتاح Gemini API">
+      <label for="profGeminiSpeed" style="display:block;margin-top:12px;">سرعة مساعد Gemini</label>
+      <select id="profGeminiSpeed">
+        <option value="fast">سريع — للاستخدام اليومي</option>
+        <option value="balanced">متوازن — للتفكير الأعمق</option>
+      </select>
       <p style="color:var(--text-muted); font-size:11px; margin-top:6px; line-height:1.7;">
         احصل عليه مجانًا من <span class="mono" style="color:var(--primary);">aistudio.google.com</span> بحساب جوجل عادي، بدون بطاقة بنكية. اضغط "Get API key" وانسخه هنا.
       </p>
@@ -3248,8 +3281,10 @@
 
   // ---------- stats ----------
   let statsRange = 7;
+  let chartMode = 'bars', chartDays = [], statsRequest = 0;
   async function renderStats(rangeDays){
     statsRange = rangeDays;
+    const requestId = ++statsRequest, days = [];
     let totalTasks = 0, doneTasks = 0, totalPoints = 0;
     const catCounts = {};
     let activeDays = 0;
@@ -3257,6 +3292,7 @@
       const d = new Date(today); d.setDate(d.getDate()-i);
       const key = todayKey(d);
       const data = key===todayKey() ? tasks : (await storeGet(`tasks:${key}`)) || [];
+      days.unshift({date:d, total:data.length, done:data.filter(t=>t.done).length});
       if(data.length){
         activeDays++;
         totalTasks += data.length;
@@ -3269,6 +3305,9 @@
         });
       }
     }
+    if(requestId !== statsRequest) return;
+    chartDays = days;
+    renderProgressChart();
     const rate = totalTasks ? Math.round((doneTasks/totalTasks)*100) : 0;
     let bestCat = '—';
     let bestCount = 0;
@@ -3284,6 +3323,54 @@
       <div class="stat-box"><div class="stat-value">${activeDays}</div><div class="stat-label">أيام نشطة من ${rangeDays}</div></div>
     `;
   }
+
+  function renderProgressChart(){
+    const graphic = $('#chartGraphic'), table = $('#chartTable');
+    if(!graphic || !chartDays.length) return;
+    const days = chartDays, n = days.length;
+    const max = Math.max(1,...days.map(d=>d.total));
+    const left=30, right=346, top=15, bottom=144, width=right-left;
+    const x = i=>left+width*(i+0.5)/n, y = v=>bottom-(bottom-top)*v/max;
+    const num = v=>new Intl.NumberFormat('ar-DZ').format(v);
+    const label = d=>d.toLocaleDateString('ar-DZ',{day:'numeric',month:'short'});
+    const color = 'var(--primary)', muted = 'var(--text-muted)';
+    let svg = '';
+    const ticks = [...new Set([0,Math.ceil(max/2),max])];
+    ticks.forEach(v=>{
+      svg += `<line x1="${left}" y1="${y(v)}" x2="${right}" y2="${y(v)}" stroke="var(--line)"/>
+        <text x="${left-5}" y="${y(v)+4}" text-anchor="end" font-size="10" fill="${muted}">${num(v)}</text>`;
+    });
+    const tip = d=>`<title>${label(d.date)}: ${num(d.done)} من ${num(d.total)}</title>`;
+    if(chartMode==='bars'){
+      const w=Math.min(28,width/n*0.72);
+      days.forEach((d,i)=>{
+        svg += `<g>${tip(d)}<rect x="${x(i)-w/2}" y="${y(d.total)}" width="${w}" height="${bottom-y(d.total)}" rx="2" fill="${muted}" opacity=".5"/>
+          <rect x="${x(i)-w/2}" y="${y(d.done)}" width="${w}" height="${bottom-y(d.done)}" rx="2" fill="${color}"/></g>`;
+      });
+    }else{
+      for(const [key,stroke] of [['total',muted],['done',color]]){
+        const points=days.map((d,i)=>`${x(i)},${y(d[key])}`).join(' ');
+        svg += `<polyline points="${points}" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>`;
+      }
+      days.forEach((d,i)=>{svg+=`<circle cx="${x(i)}" cy="${y(d.done)}" r="3" fill="${color}">${tip(d)}</circle>`;});
+    }
+    const every=n<=7 ? 1 : 6;
+    days.forEach((d,i)=>{
+      if(i%every===0 || i===n-1){
+        if(n>7 && i===n-1 && i%every<3) return;
+        svg+=`<text x="${x(i)}" y="164" text-anchor="middle" font-size="10" fill="${muted}">${num(d.date.getDate())}</text>`;
+      }
+    });
+    graphic.innerHTML = `<svg class="chart-graphic" viewBox="0 0 360 176" direction="ltr" role="img" aria-label="رسم الإنجاز اليومي، التفاصيل في الجدول أدناه">${svg}</svg>
+      ${days.every(d=>d.total===0) ? '<p class="fitness-note">لا توجد مهام مسجلة في هذه الفترة.</p>' : ''}`;
+    table.innerHTML = `<table><thead><tr><th>التاريخ</th><th>مكتملة</th><th>الإجمالي</th></tr></thead><tbody>${days.map(d=>
+      `<tr><td>${label(d.date)}</td><td>${num(d.done)}</td><td>${num(d.total)}</td></tr>`).join('')}</tbody></table>`;
+  }
+  $('#chartSwitch').querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>{
+    chartMode=button.dataset.chart;
+    $('#chartSwitch').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+    renderProgressChart();
+  }));
 
   // ---------- routines ----------
   function renderRoutines(){
@@ -3458,6 +3545,7 @@
     $('#apiKeyField').style.display = 'block';
     $('#profProvider').value = profile.provider || 'gemini';
     $('#profGeminiKey').value = profile.geminiKey || '';
+    $('#profGeminiSpeed').value = profile.geminiSpeed || 'fast';
     $('#profApiKey').value = profile.apiKey || '';
     toggleProviderFields();
     renderPoints();
@@ -3473,6 +3561,7 @@
       diet: $('#profDiet').value.trim(),
       provider: $('#profProvider').value,
       geminiKey: $('#profGeminiKey').value.trim(),
+      geminiSpeed: $('#profGeminiSpeed').value,
       apiKey: $('#profApiKey').value.trim(),
     };
     await storeSet('profile', profile);
@@ -3544,26 +3633,102 @@
     return fallback;
   }
   let lastAssistText = '';
-  async function callGeminiChat(messages, systemPrompt, image){
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${encodeURIComponent(profile.geminiKey)}`;
+  function geminiRequestBody(messages, systemPrompt, image){
+    const balanced = profile.geminiSpeed === 'balanced';
     const contents = messages.map((m,i)=>{
       const parts = [];
-      if(i===messages.length-1 && image){
-        parts.push({ inline_data:{ mime_type: image.mimeType, data: image.base64 } });
+      if(i===messages.length-1 && image && m.role==='user'){
+        parts.push({inlineData:{mimeType:image.mimeType,data:image.base64}});
       }
-      const text = (i===0 && m.role==='user') ? `${systemPrompt}\n\nسؤال المستخدم:\n${m.content}` : m.content;
-      parts.push({ text });
-      return { role: m.role==='assistant' ? 'model' : 'user', parts };
+      parts.push({text:m.content});
+      return {role:m.role==='assistant' ? 'model' : 'user',parts};
     });
-    const response = await fetch(url, {
-      method:'POST',
-      headers:{ 'Content-Type':'application/json' },
-      body: JSON.stringify({ contents })
-    });
-    const data = await response.json();
-    if(data.error){ throw new Error(statusMessage(response.status) || data.error.message || 'خطأ في الاتصال'); }
-    const parts = data.candidates?.[0]?.content?.parts || [];
-    return parts.map(p=>p.text||'').join('\n').trim();
+    while(contents.length && contents[0].role==='model') contents.shift();
+    return {
+      systemInstruction:{parts:[{text:systemPrompt}]},
+      contents,
+      generationConfig:{
+        thinkingConfig:{thinkingLevel:balanced ? 'low' : 'minimal'},
+        maxOutputTokens:balanced ? 3000 : 1800
+      }
+    };
+  }
+  function geminiText(data){
+    return (data.candidates?.[0]?.content?.parts || [])
+      .filter(p=>!p.thought && typeof p.text==='string').map(p=>p.text).join('');
+  }
+  function geminiEvent(event){
+    const data = event.split(/\r?\n/).filter(line=>line.startsWith('data:'))
+      .map(line=>line.slice(5).trimStart()).join('\n');
+    if(!data || data==='[DONE]') return null;
+    return JSON.parse(data);
+  }
+  async function requestGemini(messages, systemPrompt, image, options={}){
+    const balanced = profile.geminiSpeed === 'balanced';
+    const model = balanced ? 'gemini-3.8-flash' : 'gemini-3.5-flash-lite';
+    const method = options.onText ? 'streamGenerateContent?alt=sse&' : 'generateContent?';
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/'+model+':'+method+'key='+encodeURIComponent(profile.geminiKey);
+    const controller = new AbortController();
+    let timedOut = false;
+    const abort = ()=>controller.abort();
+    if(options.signal?.aborted) abort();
+    else options.signal?.addEventListener('abort',abort,{once:true});
+    const timer = setTimeout(()=>{timedOut=true;controller.abort();},45000);
+    try{
+      const response = await fetch(url,{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(geminiRequestBody(messages,systemPrompt,image)),signal:controller.signal
+      });
+      if(!response.ok){
+        const data = await response.json().catch(()=>({}));
+        throw new Error(statusMessage(response.status) || data.error?.message || 'خطأ في الاتصال');
+      }
+      if(!options.onText){
+        const data = await response.json();
+        if(data.error) throw new Error(data.error.message || 'خطأ في الاتصال');
+        return geminiText(data).trim();
+      }
+      let buffer = '', full = '';
+      const consume = event=>{
+        const data = geminiEvent(event);
+        if(data?.error) throw new Error(data.error.message || 'خطأ في الاتصال');
+        const piece = data ? geminiText(data) : '';
+        if(piece){full += piece; options.onText(full);}
+      };
+      const drain = ()=>{
+        let match;
+        while((match=/\r?\n\r?\n/.exec(buffer))){
+          consume(buffer.slice(0,match.index));
+          buffer=buffer.slice(match.index+match[0].length);
+        }
+      };
+      if(response.body?.getReader){
+        const reader = response.body.getReader(), decoder = new TextDecoder();
+        try{
+          while(true){
+            const chunk = await reader.read();
+            if(chunk.done) break;
+            buffer += decoder.decode(chunk.value,{stream:true});
+            drain();
+          }
+          buffer += decoder.decode();
+        }finally{reader.releaseLock();}
+      }else{
+        buffer = await response.text();
+      }
+      drain();
+      if(buffer.trim()) consume(buffer);
+      return full.trim();
+    }catch(e){
+      if(timedOut) throw new Error('انتهت مهلة انتظار Gemini، حاول مجددًا.');
+      throw e;
+    }finally{
+      clearTimeout(timer);
+      options.signal?.removeEventListener('abort',abort);
+    }
+  }
+  async function callGeminiChat(messages, systemPrompt, image){
+    return requestGemini(messages,systemPrompt,image);
   }
   async function callAnthropicChat(messages, useOwnKey, systemPrompt, image){
     const headers = { 'Content-Type':'application/json' };
@@ -3621,6 +3786,9 @@
   }
 
   let assistHistory = [];
+  let assistantBusy = false;
+  let geminiController = null;
+  $('#assistStop').onclick = ()=>geminiController?.abort();
   let attachedImage = null;
   function renderThread(){
     const thread = $('#assistThread');
@@ -3635,6 +3803,7 @@
     $('#newConvoBtn').style.display = assistHistory.length ? '' : 'none';
   }
   function resetConversation(){
+    if(assistantBusy){toast('أوقف الرد أولاً');return;}
     assistHistory = [];
     removeAttachedImage();
     renderThread();
@@ -3647,44 +3816,68 @@
     $('#assistImageInput').value = '';
   }
   async function askAssistant(){
+    if(assistantBusy) return;
     const q = $('#assistInput').value.trim();
-    if(!q){ toast('اكتب سؤالك أولاً'); return; }
-
+    if(!q){toast('اكتب سؤالك أولاً');return;}
     if(!hasStandaloneKey()){
-      $('#assistError').textContent = 'هذه الميزة تحتاج مفتاح API خاص بك — أضفه من 👤 الملف الشخصي (Gemini مجاني، أو Anthropic).';
-      $('#assistError').classList.add('show');
-      return;
+      $('#assistError').textContent = 'أضف مفتاح API من الملف الشخصي لاستخدام المساعد.';
+      $('#assistError').classList.add('show');return;
     }
-
-    if(assistMode === 'reminder'){ await handleReminderRequest(q); return; }
-
-    const imageForThisTurn = attachedImage;
+    if(assistMode === 'reminder'){await handleReminderRequest(q);return;}
+    const imageForThisTurn = attachedImage, mode = assistMode;
+    assistantBusy = true;
     $('#assistLoading').classList.add('show');
     $('#assistError').classList.remove('show');
     $('#assistSend').disabled = true;
-    assistHistory.push({ role:'user', content:q, imageDataUri: imageForThisTurn ? imageForThisTurn.dataUri : null });
+    $('#assistActions').style.display = 'none';
+    const user = {role:'user',content:q,imageDataUri:imageForThisTurn ? imageForThisTurn.dataUri : null};
+    assistHistory.push(user);
+    const historyForApi = assistHistory.slice(-8).map(m=>({role:m.role,content:m.content}));
+    const reply = {role:'assistant',content:''};
+    assistHistory.push(reply);
     renderThread();
     $('#assistInput').value = '';
     removeAttachedImage();
     try{
-      const historyForApi = assistHistory.slice(-8).map(m=>({ role:m.role, content:m.content }));
-      const text = await callProviderChat(historyForApi, systemPromptFor(assistMode), imageForThisTurn);
-      lastAssistText = text || 'لم يصل رد، حاول مجددًا.';
-      assistHistory.push({ role:'assistant', content:lastAssistText });
-      renderThread();
+      let text;
+      if(profile.provider !== 'anthropic'){
+        geminiController = new AbortController();
+        $('#assistStop').style.display = '';
+        let lastRender = 0;
+        text = await requestGemini(historyForApi,systemPromptFor(mode),imageForThisTurn,{
+          signal:geminiController.signal,
+          onText:full=>{
+            reply.content=full;
+            const now=Date.now();
+            if(now-lastRender>70){renderThread();lastRender=now;}
+          }
+        });
+      }else{
+        text = await callProviderChat(historyForApi,systemPromptFor(mode),imageForThisTurn);
+      }
+      if(!text) throw new Error('لم يصل رد نصي، حاول مجددًا.');
+      reply.content = text;
+      lastAssistText = text;
       $('#assistActions').style.display = 'flex';
-      await logAiInteraction(assistMode, q, lastAssistText);
-    }catch(e){
-      assistHistory.pop();
       renderThread();
-      $('#assistError').textContent = resolveErrorMessage(e, 'تعذّر الاتصال — تحقق من صحة المفتاح الذي أدخلته في الملف الشخصي، ومن اتصالك بالإنترنت.');
-      $('#assistError').classList.add('show');
+      await logAiInteraction(mode,q,text);
+    }catch(e){
+      const stopped = geminiController?.signal.aborted;
+      if(!reply.content){assistHistory = assistHistory.filter(m=>m!==reply && m!==user);$('#assistInput').value=q;}
+      if(stopped){toast('أُوقف الرد');}
+      else{
+        $('#assistError').textContent = resolveErrorMessage(e,'تعذّر الاتصال بالمزوّد.');
+        $('#assistError').classList.add('show');
+      }
+      renderThread();
     }finally{
+      geminiController = null;
+      assistantBusy = false;
+      $('#assistStop').style.display = 'none';
       $('#assistLoading').classList.remove('show');
       $('#assistSend').disabled = false;
     }
   }
-
   async function handleReminderRequest(q){
     $('#assistLoading').classList.add('show');
     $('#assistError').classList.remove('show');
@@ -3929,6 +4122,7 @@ ${undoneList}
 
     $('#assistTabs').querySelectorAll('.assist-tab').forEach(tab=>{
       tab.addEventListener('click', ()=>{
+        if(assistantBusy){toast('أوقف الرد أولاً');return;}
         assistMode = tab.dataset.mode;
         $('#assistTabs').querySelectorAll('.assist-tab').forEach(t=>t.classList.remove('active'));
         tab.classList.add('active');
