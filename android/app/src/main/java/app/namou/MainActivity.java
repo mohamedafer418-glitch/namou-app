@@ -130,6 +130,16 @@ public class MainActivity extends Activity {
         handler.post(tick);
     }
     public class TaskBridge {
+        @JavascriptInterface public void requestNotifications() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 10);
+                } else {
+                    Reminders.rebuild(MainActivity.this);
+                }
+            });
+        }
         @JavascriptInterface public void setModalOpen(boolean open) {
             runOnUiThread(() -> {
                 webModalOpen = open;
