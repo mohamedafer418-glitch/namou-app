@@ -25,8 +25,12 @@ import java.time.LocalDate;
 
 public class MainActivity extends Activity {
     private static final int GREEN = 0xff34764a, BACK = 0xfff2f5ee, INK = 0xff193326;
-    private LinearLayout root, nav, page;
-    private ScrollView scroll;
+    private LinearLayout root, nav;
+    LinearLayout page;
+    ScrollView scroll;
+    StudyPage study;
+    private boolean webReady;
+    private boolean webLight;
     private WebView web;
     private int tab = 0, dhikrTab = 0;
     private final Handler handler = new Handler();
@@ -42,9 +46,9 @@ public class MainActivity extends Activity {
                     Reminders.endFocus(MainActivity.this);
                     Reminders.rebuild(MainActivity.this);
                     renderPage();
-                    return;
                 }
             }
+            if (tab == 4 && study != null) study.tick();
             handler.postDelayed(this, 1000);
         }
     };
@@ -62,7 +66,8 @@ public class MainActivity extends Activity {
                 | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
             root.setOnApplyWindowInsetsListener((view, insets) -> {
                 android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                int ime = insets.getInsets(WindowInsets.Type.ime()).bottom;
+                view.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime));
                 return insets;
             });
         }
@@ -71,6 +76,9 @@ public class MainActivity extends Activity {
         web.getSettings().setDomStorageEnabled(true);
         web.addJavascriptInterface(new TaskBridge(), "NamouAndroid");
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                if (url.startsWith("file:///android_asset/index.html")) webReady = true;
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if ("file".equals(uri.getScheme()) && uri.toString().startsWith("file:///android_asset/")) return false;
@@ -84,35 +92,41 @@ public class MainActivity extends Activity {
         scroll = new ScrollView(this);
         page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(18), dp(18), dp(18), dp(22));
+        updatePagePadding();
         scroll.addView(page);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         nav = new LinearLayout(this);
         nav.setBackgroundColor(Color.WHITE);
         root.addView(nav, new LinearLayout.LayoutParams(-1, -2));
         setContentView(root);
+        study = new StudyPage(this);
         Reminders.channels(this);
         Reminders.rebuild(this);
         PrayerRefreshJob.enqueue(this);
         String channel = getIntent().getStringExtra("channel");
-        tab = Reminders.PRAYER.equals(channel) ? 1 : Reminders.ADHKAR.equals(channel) ? 2 : 0;
+        tab = Reminders.PRAYER.equals(channel) ? 1 : Reminders.ADHKAR.equals(channel) ? 2 : Reminders.STUDY.equals(channel) ? 4 : 0;
         web.loadUrl("file:///android_asset/index.html");
         renderPage();
         handler.post(tick);
     }
     public class TaskBridge {
+        @JavascriptInterface public void setLightTheme(boolean light) {
+            runOnUiThread(() -> { webLight = light; if (tab == 0 && root != null) renderPage(); });
+        }
         @JavascriptInterface public void syncTasks(String date, String json) {
             Reminders.syncTasks(getApplicationContext(), date, json);
+            runOnUiThread(() -> { if (tab == 4 && study != null) study.refresh(); });
         }
     }
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         String channel = intent.getStringExtra("channel");
-        tab = Reminders.PRAYER.equals(channel) ? 1 : Reminders.ADHKAR.equals(channel) ? 2 : 0;
+        tab = Reminders.PRAYER.equals(channel) ? 1 : Reminders.ADHKAR.equals(channel) ? 2 : Reminders.STUDY.equals(channel) ? 4 : 0;
         renderPage();
     }
     @Override protected void onResume() {
         super.onResume();
+        if (StudyStore.finishIfDue(this)) Reminders.rebuild(this);
         if (root != null && tab != 0) renderPage();
     }
     @Override protected void onDestroy() {
@@ -151,15 +165,27 @@ public class MainActivity extends Activity {
         web.setVisibility(tab == 0 ? View.VISIBLE : View.GONE);
         scroll.setVisibility(tab == 0 ? View.GONE : View.VISIBLE);
         nav.removeAllViews();
-        String[] names = {"نمو", "الصلاة", "الأذكار", "التركيز"};
+        boolean darkNav = tab == 0 && !webLight;
+        nav.setBackgroundColor(darkNav ? 0xff131a16 : Color.WHITE);
+        String[] names = {"نمو", "الدراسة", "الصلاة", "الأذكار", "التركيز"};
+        String[] icons = {"⌂", "▤", "☾", "✦", "◷"};
+        int[] tabs = {0, 4, 1, 2, 3};
         for (int i = 0; i < names.length; i++) {
-            final int index = i;
-            TextView v = new TextView(this);
-            v.setText(names[i]); v.setTextSize(15); v.setGravity(Gravity.CENTER);
-            v.setTextColor(i == tab ? GREEN : INK);
-            v.setPadding(0, dp(15), 0, dp(15));
-            v.setOnClickListener(w -> { tab = index; renderPage(); });
-            nav.addView(v, new LinearLayout.LayoutParams(0, -2, 1));
+            final int index = tabs[i];
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(Gravity.CENTER);
+            item.setPadding(0, dp(5), 0, dp(5));
+            item.setSelected(index == tab);
+            TextView icon = new TextView(this);
+            icon.setText(icons[i]); icon.setTextSize(21); icon.setGravity(Gravity.CENTER);
+            icon.setTextColor(index == tab ? (darkNav ? 0xff8bd17f : GREEN) : (darkNav ? 0xffc0c9c0 : INK));
+            TextView title = new TextView(this);
+            title.setText(names[i]); title.setTextSize(12); title.setGravity(Gravity.CENTER);
+            title.setTextColor(index == tab ? (darkNav ? 0xff8bd17f : GREEN) : (darkNav ? 0xffc0c9c0 : INK));
+            item.addView(icon); item.addView(title);
+            item.setOnClickListener(w -> { tab = index; renderPage(); });
+            nav.addView(item, new LinearLayout.LayoutParams(0, -2, 1));
         }
         if (tab == 0) return;
         page.removeAllViews();
@@ -167,6 +193,26 @@ public class MainActivity extends Activity {
         if (tab == 1) prayerPage();
         if (tab == 2) dhikrPage();
         if (tab == 3) focusPage();
+        if (tab == 4 && study != null) study.render();
+    }
+    boolean showingStudy() { return tab == 4; }
+    void updatePagePadding() {
+        if (page == null) return;
+        int side = Math.max(16, (getResources().getConfiguration().screenWidthDp - 680) / 2);
+        page.setPadding(dp(side), dp(16), dp(side), dp(20));
+    }
+    @Override public void onConfigurationChanged(android.content.res.Configuration config) {
+        super.onConfigurationChanged(config);
+        updatePagePadding();
+    }
+    void addStudyTask(String text, String time, boolean reminder) {
+        if (!webReady) { Toast.makeText(this, "انتظر تحميل نمو", Toast.LENGTH_SHORT).show(); return; }
+        web.evaluateJavascript("window.namouAddStudyTask(" + JSONObject.quote(text) + "," +
+            JSONObject.quote(time) + "," + reminder + ")", null);
+    }
+    void completeStudyTask(String id) {
+        if (!webReady) return;
+        web.evaluateJavascript("window.namouCompleteStudyTask(" + JSONObject.quote(id) + ")", null);
     }
     void prayerPage() {
         label("مواقيت الصلاة", 25, GREEN);

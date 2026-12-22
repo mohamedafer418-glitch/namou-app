@@ -22,7 +22,7 @@ import java.util.Iterator;
 import java.util.List;
 
 final class Reminders {
-    static final String TASK = "tasks", PRAYER = "prayers", ADHKAR = "adhkar";
+    static final String TASK = "tasks", PRAYER = "prayers", ADHKAR = "adhkar", STUDY = "study";
     static final ZoneId ALGERIA = ZoneId.of("Africa/Algiers");
     static final String[] PRAYER_KEYS = {"Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"};
     static final String[] PRAYER_NAMES = {"الفجر", "الظهر", "العصر", "المغرب", "العشاء"};
@@ -34,6 +34,7 @@ final class Reminders {
         nm.createNotificationChannel(new NotificationChannel(TASK, "تذكيرات المهام", NotificationManager.IMPORTANCE_DEFAULT));
         nm.createNotificationChannel(new NotificationChannel(PRAYER, "مواقيت الصلاة", NotificationManager.IMPORTANCE_DEFAULT));
         nm.createNotificationChannel(new NotificationChannel(ADHKAR, "الأذكار", NotificationManager.IMPORTANCE_DEFAULT));
+        nm.createNotificationChannel(new NotificationChannel(STUDY, "جلسات الدراسة", NotificationManager.IMPORTANCE_DEFAULT));
     }
     static PendingIntent alarmIntent(Context c, String id, String channel, String title, String body) {
         Intent intent = new Intent(c, ReminderReceiver.class)
@@ -53,6 +54,7 @@ final class Reminders {
         if (!date.matches("\\d{4}-\\d{2}-\\d{2}") || json.length() > 1000000) return;
         try {
             new JSONArray(json);
+            StudyStore.recordCompletedTasks(c, date, json);
             prefs(c).edit().putString("tasks:" + date, json).apply();
             rebuild(c);
         } catch (Exception e) { Log.w("Namou", "Invalid task list", e); }
@@ -65,6 +67,7 @@ final class Reminders {
     }
     static synchronized void rebuild(Context c) {
         SharedPreferences p = prefs(c);
+        StudyStore.finishIfDue(c);
         try {
             JSONArray previous = new JSONArray(p.getString("alarmIds", "[]"));
             for (int i = 0; i < previous.length(); i++) cancel(c, previous.getString(i));
@@ -122,6 +125,11 @@ final class Reminders {
             String focus = "focus-end";
             long end = p.getLong("focusEnd", 0);
             if (end > now) { schedule(c, focus, end, "focus", "", ""); ids.put(focus); }
+            long studyEnd = p.getLong("studyEnd", 0);
+            if (studyEnd > now) {
+                schedule(c, "study-end", studyEnd, STUDY, "اكتملت جلسة الدراسة", "خذ استراحة وسجّل تقدمك.");
+                ids.put("study-end");
+            }
             SharedPreferences.Editor editor = p.edit().putString("alarmIds", ids.toString());
             for (String key : expired) editor.remove(key);
             editor.apply();
