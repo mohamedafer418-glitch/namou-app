@@ -726,6 +726,36 @@
   .android-app .skin-options summary{ cursor:pointer; }
   .android-app .skin-options .skin-strip{ margin-top:8px; }
   @media(min-width:700px){ .android-app main{ padding:20px 24px 28px; } }
+/* Responsive market and garden palette */
+.shop-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.shop-tabs button,.shop-product button{font:inherit;color:var(--text);border:1px solid var(--border, #354338);background:var(--surface-2);border-radius:12px;padding:9px 12px;cursor:pointer;min-height:44px}
+.shop-tabs button{flex:1 1 80px}
+.shop-tabs button.active,.shop-product button:not(:disabled){color:var(--primary);border-color:var(--primary)}
+.shop-products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.shop-product{min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;background:var(--surface-2);border:1px solid var(--border, #354338);border-radius:16px;padding:12px 8px}
+.shop-product .product-icon{font-size:32px;line-height:1.35;min-height:46px;display:grid;place-items:center;color:var(--primary)}
+.shop-product strong{overflow-wrap:anywhere;color:var(--text);font-size:14px}
+.shop-product small,.shop-note{color:var(--text-muted);font-size:12px}
+.shop-product button{width:100%;margin-top:auto;padding:7px}
+.shop-product button:disabled{opacity:.65;cursor:default}
+.shop-section-title{color:var(--text);font-size:16px;margin:18px 0 8px}
+.shop-swatch{width:42px;height:42px;border-radius:50%;border:2px solid var(--primary)}
+#shopOverlay .modal{max-width:600px;width:calc(100% - 24px);max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain}
+.hero{background-image:radial-gradient(ellipse at 20% 0%,var(--garden-glow,transparent),transparent 65%)}
+@media(min-width:520px){.shop-products{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:360px){.shop-products{gap:6px}.shop-product{padding:8px 5px}.shop-tabs button{padding:7px}}
+
+
+.shop-heading{position:sticky;top:-16px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);padding:8px 0}
+.shop-heading h3{margin:0}
+.shop-close{border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--text);width:44px;height:44px;font:inherit;cursor:pointer}
+.theme-switch .shop-btn{background:var(--surface-2);border:1px solid var(--line);color:var(--primary)}
+.theme-switch .theme-switch-btn.active{color:var(--primary);border-color:var(--primary);background:var(--surface-2)}
+@media(max-width:480px){
+  .android-app .theme-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .android-app .theme-row{grid-column:1 / -1}
+  .android-app .theme-switch .shop-btn{overflow-wrap:anywhere;min-height:44px}
+}
 </style>
 </head>
 <body>
@@ -1298,12 +1328,13 @@
 
 <div class="overlay" id="shopOverlay">
   <div class="modal">
-    <h3 class="display">متجر جيش الظل 🌑</h3>
-    <p style="color:var(--text-muted); font-size:12.5px; margin-bottom:6px;">استخدم نقاطك لترقية رتبتك في جيش الظل — تصميم أصلي بالكامل.</p>
-    <div id="shopContent"></div>
-    <div class="modal-actions">
-      <button class="btn btn-ghost" id="cancelShop">إغلاق</button>
+    <div class="shop-heading">
+      <h3 class="display">متاجر نمو 🌱</h3>
+      <button class="shop-close" id="cancelShop" type="button" aria-label="إغلاق">✕</button>
     </div>
+    <p class="shop-note">استخدم نقاط الإنجاز لاقتناء النباتات والرفاق وزينة الحديقة.</p>
+    <div id="shopContent"></div>
+
   </div>
 </div>
 
@@ -1471,6 +1502,10 @@
     { id:'r2', name:'فارس العتمة', cost:150, color:'#8B6FC7', aura:'#4B3A73', crown:false },
     { id:'r3', name:'قائد الظلال', cost:400, color:'#D24B3B', aura:'#6B1F1F', crown:false },
     { id:'r4', name:'سيد الظلال الأسطوري', cost:900, color:'#E8B04B', aura:'#8a6d2f', crown:true },
+    { id:'r5', name:'حارس الغابة', cost:1400, color:'#7CC576', aura:'#31563A', crown:true },
+    { id:'r6', name:'مرشد القمر', cost:2200, color:'#89B8A5', aura:'#31534B', crown:true },
+    { id:'r7', name:'أمين النجوم', cost:3400, color:'#A78BC9', aura:'#504268', crown:true },
+    { id:'r8', name:'أيقونة نمو', cost:5000, color:'#E8B04B', aura:'#765A28', crown:true },
   ];
 
   const COLLECT_EVERY = 5;
@@ -1483,6 +1518,22 @@
     { id:'p6', emoji:'🍄', name:'فطر الغابة' },
     { id:'p7', emoji:'🌻', name:'دوار الشمس' },
     { id:'p8', emoji:'🎋', name:'خيزران الحكمة' },
+    { id:'p9', emoji:'🪻', name:'خزامى الجبل' },
+    { id:'p10', emoji:'🌹', name:'وردة الحديقة' },
+    { id:'p11', emoji:'🪷', name:'لوتس النقاء' },
+    { id:'p12', emoji:'🌺', name:'كركديه المساء' },
+    { id:'p13', emoji:'🌼', name:'بابونج الربيع' },
+    { id:'p14', emoji:'🍃', name:'أوراق الغار' },
+    { id:'p15', emoji:'🌱', name:'شتلة الأمل' },
+    { id:'p16', emoji:'🌳', name:'شجرة السكينة' },
+    { id:'p17', emoji:'🌲', name:'صنوبر الغابة' },
+    { id:'p18', emoji:'🌸', name:'زهر الكرز' },
+    { id:'p19', emoji:'🪴', name:'نبتة المنزل' },
+    { id:'p20', emoji:'🌴', name:'نخلة الواحة' },
+    { id:'p21', emoji:'🪷', name:'لوتس الفجر' },
+    { id:'p22', emoji:'🌽', name:'سنابل الحصاد' },
+    { id:'p23', emoji:'🍀', name:'برسيم الندى' },
+    { id:'p24', emoji:'🌺', name:'زهرة المرج' },
   ];
   const SOLDIER_TYPES = [
     { id:'s1', emoji:'⚔️', name:'مقاتل الظل' },
@@ -1493,6 +1544,14 @@
     { id:'s6', emoji:'🔮', name:'ساحر الظلال' },
     { id:'s7', emoji:'🐺', name:'ذئب الظل' },
     { id:'s8', emoji:'👑', name:'نبيل الظلام' },
+    { id:'s9', emoji:'🌙', name:'رفيق الهلال' },
+    { id:'s10', emoji:'🦉', name:'بومة السكينة' },
+    { id:'s11', emoji:'✨', name:'وميض الظل' },
+    { id:'s12', emoji:'🦊', name:'ثعلب الليل' },
+    { id:'s13', emoji:'🦋', name:'فراشة الغسق' },
+    { id:'s14', emoji:'🌌', name:'طيف النجوم' },
+    { id:'s15', emoji:'🪶', name:'ريشة السحاب' },
+    { id:'s16', emoji:'💠', name:'بلورة الأفق' },
   ];
 
   // نخبة الظل — تصاميم أصلية رسمها صاحب التطبيق بنفسه
@@ -1741,6 +1800,8 @@
 
     collection = (await storeGet('collection')) || { plants:{}, soldiers:{}, elites:{} };
     if(!collection.elites) collection.elites = {};
+    gardenDecor = (await storeGet('gardenDecor')) || gardenDecor;
+    applyGardenDecor();
     renderCollection();
     await renderVoiceList();
     await renderAiLog();
@@ -1764,6 +1825,7 @@
     renderSkinStrip();
     renderWeekStrip();
     bindEvents();
+    if(window.NamouAndroid && window.NamouAndroid.onReady) window.NamouAndroid.onReady();
 
     const archive = (await storeGet('archive')) || [];
     renderArchive(archive);
@@ -2703,7 +2765,7 @@
     const wrap = $('#shadowWrap');
     if(wrap){
       wrap.classList.remove('tier-1','tier-2','tier-3','tier-4');
-      wrap.classList.add('tier-'+tier);
+      wrap.classList.add('tier-'+Math.min(tier,4));
     }
   }
   let shadowAwakened = false;
@@ -2739,47 +2801,109 @@
       }
     }
   }
+  let shopTab = 'plants', shopBusy = false;
+  let gardenDecor = {owned:['classic'], equipped:'classic'};
+  const GARDEN_DECOR = [
+    {id:'classic',name:'حديقة نمو',cost:0,glow:'transparent',icon:'🌱'},
+    {id:'dew',name:'ندى الصباح',cost:80,glow:'#7CC57644',icon:'💧'},
+    {id:'sunrise',name:'شروق ذهبي',cost:140,glow:'#E8B04B55',icon:'🌅'},
+    {id:'mist',name:'ضباب الوادي',cost:220,glow:'#5FA8B055',icon:'🌫️'},
+    {id:'lavender',name:'حقل الخزامى',cost:350,glow:'#A78BC955',icon:'💜'},
+    {id:'dusk',name:'غروب الحديقة',cost:500,glow:'#E0704A55',icon:'🌇'}
+  ];
+  function applyGardenDecor(){
+    const decor = GARDEN_DECOR.find(d=>d.id===gardenDecor.equipped) || GARDEN_DECOR[0];
+    document.documentElement.style.setProperty('--garden-glow', decor.glow);
+  }
+  function product(icon, name, detail, action, kind, id, disabled){
+    return '<div class="shop-product"><span class="product-icon">' + icon +
+      '</span><strong>' + name + '</strong><small>' + detail +
+      '</small><button type="button" data-product="' + kind + '" data-id="' + id + '"' +
+      (disabled ? ' disabled' : '') + '>' + action + '</button></div>';
+  }
+  function plantPrice(i){ return 20 + i * 12; }
   function renderShop(){
     const content = $('#shopContent');
     if(!content) return;
-    if(!isShopUnlocked()){
-      content.innerHTML = `<div class="shop-locked-note">المتجر يفتح عند المستوى ${SHOP_UNLOCK_LEVEL} 🔒<br>واصل إنجاز مهامك لفتحه.</div>`;
-      return;
+    const tabs = [['plants','النباتات'],['shadow','جيش الظل'],['decor','زينة الحديقة']];
+    let html = '<div class="shop-tabs">' + tabs.map(t=>
+      '<button type="button" data-shop-tab="' + t[0] + '" class="' +
+      (shopTab===t[0]?'active':'') + '">' + t[1] + '</button>').join('') + '</div>';
+    if(shopTab==='plants'){
+      html += '<p class="shop-note">اختر نباتات مجموعتك بنقاط الإنجاز. النباتات متاحة من البداية.</p><div class="shop-products">';
+      html += PLANT_SPECIES.map((p,i)=>{
+        const count = collection.plants[p.id] || 0, cost = plantPrice(i);
+        return product(p.emoji,p.name,count ? 'في المجموعة ×' + count : cost + ' نقطة',
+          count?'✓ مملوك':'شراء','plant',p.id,!!count);
+      }).join('') + '</div>';
+    } else if(shopTab==='shadow'){
+      if(!isShopUnlocked()) html += '<p class="shop-note">يفتح متجر جيش الظل عند المستوى ' + SHOP_UNLOCK_LEVEL + '.</p>';
+      else {
+        html += '<h4 class="shop-section-title">رتب جيش الظل</h4><div class="shop-products">';
+        html += SHADOW_RANKS.map((r,i)=>{
+          const owned = shadowState.ownedRanks.includes(r.id) || r.cost===0;
+          const equipped = shadowState.equippedRank===r.id;
+          return product('<span style="color:' + r.color + '">✦</span>',r.name,
+            owned?'مملوكة':r.cost + ' نقطة',equipped?'مُجهّزة':owned?'تجهيز':'شراء','rank',r.id,equipped);
+        }).join('') + '</div><h4 class="shop-section-title">رفاق الظل</h4><div class="shop-products">';
+        html += SOLDIER_TYPES.slice(8).map((p,i)=>{
+          const owned = !!collection.soldiers[p.id], cost = 90 + i*35;
+          return product(p.emoji,p.name,owned?'في المجموعة':cost + ' نقطة',owned?'✓ مملوك':'شراء','companion',p.id,owned);
+        }).join('') + '</div><h4 class="shop-section-title">نخبة الظل</h4><div class="shop-products">';
+        html += ELITE_SOLDIERS.map(e=>{
+          const owned = !!collection.elites[e.id];
+          return product('<img alt="" style="width:44px;height:44px;object-fit:contain" src="' + e.src + '">',
+            e.name,owned?'في المجموعة':e.cost + ' نقطة',owned?'✓ مملوك':'شراء','elite',e.id,owned);
+        }).join('') + '</div>';
+      }
+    } else {
+      html += '<p class="shop-note">غيّر إضاءة حديقتك واختر زينتها.</p><div class="shop-products">';
+      html += GARDEN_DECOR.map(d=>{
+        const owned = gardenDecor.owned.includes(d.id), equipped = gardenDecor.equipped===d.id;
+        return product(d.icon,d.name,owned?'مملوكة':d.cost + ' نقطة',
+          equipped?'مُجهّزة':owned?'تجهيز':'شراء','decor',d.id,equipped);
+      }).join('') + '</div>';
     }
-    const ranksHtml = `<div class="rank-grid">${SHADOW_RANKS.map(r=>{
-      const owned = shadowState.ownedRanks.includes(r.id) || r.cost===0;
-      const equipped = shadowState.equippedRank === r.id;
-      return `<div class="rank-card ${owned?'owned':''} ${equipped?'active-rank':''}">
-        ${getRankIcon(r)}
-        <div class="rank-info">
-          <div class="rank-name">${r.name}</div>
-          <div class="rank-cost">${owned ? (equipped ? 'مُجهَّزة الآن' : 'مملوكة') : `${r.cost} نقطة`}</div>
-        </div>
-        <button class="rank-buy ${equipped?'equipped':''}" data-id="${r.id}" ${owned && equipped ? 'disabled':''}>${owned ? (equipped?'✓':'تجهيز') : 'شراء'}</button>
-      </div>`;
-    }).join('')}</div>`;
-
-    const elitesHtml = `
-      <div class="collect-section-title" style="margin-top:20px;">🏆 نخبة الظل — تصاميم أصلية</div>
-      <p class="fitness-note" style="margin:0 0 12px;">تقدر تشتريها مباشرة هنا، أو تنتظر فرصة عشوائية (12%) عند كل جائزة مهام. أيًا حصلت أولًا تُحسب.</p>
-      <div class="rank-grid">${ELITE_SOLDIERS.map(e=>{
-        const count = (collection.elites && collection.elites[e.id]) || 0;
-        const owned = count > 0;
-        return `<div class="rank-card ${owned?'owned':''}">
-          <img src="${e.src}" alt="${e.name}" style="width:44px;height:44px;object-fit:contain;flex-shrink:0;">
-          <div class="rank-info">
-            <div class="rank-name">${e.name}</div>
-            <div class="rank-cost">${owned ? `تملكها ×${count}` : `${e.cost} نقطة`}</div>
-          </div>
-          <button class="rank-buy elite-buy" data-id="${e.id}" ${owned ? 'disabled':''}>${owned ? '✓' : 'شراء'}</button>
-        </div>`;
-      }).join('')}</div>`;
-
-    content.innerHTML = ranksHtml + elitesHtml;
-    content.querySelectorAll('.rank-buy:not(.elite-buy)').forEach(b=>b.addEventListener('click', ()=>handleRankAction(b.dataset.id)));
-    content.querySelectorAll('.elite-buy').forEach(b=>b.addEventListener('click', ()=>handleEliteBuy(b.dataset.id)));
+    content.innerHTML = html;
+    content.querySelectorAll('[data-shop-tab]').forEach(b=>b.onclick=()=>{
+      shopTab = b.dataset.shopTab; renderShop();
+    });
+    content.querySelectorAll('[data-product]').forEach(b=>b.onclick=()=>buyShopProduct(b.dataset.product,b.dataset.id));
   }
-  async function handleEliteBuy(eliteId){
+  async function buyShopProduct(kind,id){
+    if(shopBusy) return;
+    shopBusy = true;
+    try{
+      if(kind==='rank'){ await handleRankAction(id); return; }
+      if(kind==='elite'){ await handleEliteBuy(id); return; }
+      let item, cost = 0, bucket;
+      if(kind==='plant'){
+        const i = PLANT_SPECIES.findIndex(p=>p.id===id);
+        if(i<0 || collection.plants[id]) return;
+        item = PLANT_SPECIES[i]; cost = plantPrice(i); bucket = collection.plants;
+      } else if(kind==='companion'){
+        const i = SOLDIER_TYPES.slice(8).findIndex(p=>p.id===id);
+        if(i<0 || collection.soldiers[id]) return;
+        item = SOLDIER_TYPES[i+8]; cost = 90+i*35; bucket = collection.soldiers;
+      } else if(kind==='decor'){
+        item = GARDEN_DECOR.find(d=>d.id===id);
+        if(!item) return;
+        cost = gardenDecor.owned.includes(id) ? 0 : item.cost;
+      } else return;
+      if(window._streak.points < cost){ toast('نقاطك غير كافية لهذا العنصر'); return; }
+      window._streak.points -= cost;
+      if(kind==='decor'){
+        if(!gardenDecor.owned.includes(id)) gardenDecor.owned.push(id);
+        gardenDecor.equipped = id; applyGardenDecor(); await storeSet('gardenDecor',gardenDecor);
+      } else {
+        bucket[id] = 1; await storeSet('collection',collection); renderCollection();
+      }
+      await storeSet('streak',window._streak);
+      renderPoints(); renderShop(); playChime('milestone');
+      toast('تم اختيار ' + item.name);
+    } finally { shopBusy = false; }
+  }
+    async function handleEliteBuy(eliteId){
     const elite = ELITE_SOLDIERS.find(e=>e.id===eliteId);
     if(!elite) return;
     const owned = (collection.elites[eliteId]||0) > 0;
@@ -3842,6 +3966,13 @@ ${undoneList}
     $('#cancelFocus').addEventListener('click', ()=>{ closeModal('#focusOverlay'); pendingFocusTaskId = null; });
     $('#focusOverlay').addEventListener('click', e=>{ if(e.target.id==='focusOverlay'){ closeModal('#focusOverlay'); pendingFocusTaskId = null; } });
 
+    if(window.NamouAndroid && window.NamouAndroid.openFloatingSettings){
+      const floating = document.createElement('button');
+      floating.type = 'button'; floating.className = 'shop-btn';
+      floating.textContent = '▣ النوافذ العائمة';
+      floating.onclick = ()=>window.NamouAndroid.openFloatingSettings();
+      $('#openShopModal').insertAdjacentElement('afterend',floating);
+    }
     $('#openShopModal').addEventListener('click', ()=>{ renderShop(); openModal('#shopOverlay'); });
     $('#cancelShop').addEventListener('click', ()=>closeModal('#shopOverlay'));
     $('#shopOverlay').addEventListener('click', e=>{ if(e.target.id==='shopOverlay') closeModal('#shopOverlay'); });
